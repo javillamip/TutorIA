@@ -1,0 +1,405 @@
+{
+    "tau_id": "05-027",
+    "plan_de_estudio": [
+        {
+            "seq_id": 1,
+            "moment": "Indaguemos",
+            "page": 1,
+            "skills": []
+        },
+        {
+            "seq_id": 2,
+            "moment": "Indaguemos",
+            "page": 1,
+            "skills": [
+                "Lectura crítica",
+                "Análisis de textos",
+                "Síntesis de información"
+            ]
+        },
+        {
+            "seq_id": 3,
+            "moment": "Indaguemos",
+            "page": 1,
+            "skills": [
+                "Consulta de fuentes secundarias",
+                "Ampliación de conocimientos históricos"
+            ]
+        },
+        {
+            "seq_id": 4,
+            "moment": "Indaguemos",
+            "page": 2,
+            "skills": [
+                "Introducción al tema",
+                "Comprensión de términos históricos"
+            ]
+        },
+        {
+            "seq_id": 5,
+            "moment": "Conceptualicemos",
+            "page": 2,
+            "skills": [
+                "Definición de conceptos",
+                "Evolución histórica de términos"
+            ]
+        },
+        {
+            "seq_id": 6,
+            "moment": "Indaguemos",
+            "page": 3,
+            "skills": [
+                "Análisis de cambios sociales",
+                "Impacto de la burguesía en la modernización"
+            ]
+        },
+        {
+            "seq_id": 7,
+            "moment": "Conceptualicemos",
+            "page": 3,
+            "skills": [
+                "Comprensión de la estructura social",
+                "Transición del feudalismo al capitalismo"
+            ]
+        },
+        {
+            "seq_id": 8,
+            "moment": "Practiquemos",
+            "page": 3,
+            "skills": [
+                "Causalidad histórica",
+                "Rol de la burguesía en la expansión colonial"
+            ]
+        },
+        {
+            "seq_id": 9,
+            "moment": "Conceptualicemos",
+            "page": 4,
+            "skills": [
+                "Comprensión de características sociales",
+                "Análisis de mentalidades económicas"
+            ]
+        },
+        {
+            "seq_id": 10,
+            "moment": "Conceptualicemos",
+            "page": 4,
+            "skills": [
+                "Identificación de jerarquías sociales",
+                "Análisis de estructuras sociales"
+            ]
+        },
+        {
+            "seq_id": 11,
+            "moment": "Conceptualicemos",
+            "page": 4,
+            "skills": [
+                "Análisis de relaciones económicas",
+                "Comprensión de la expansión comercial europea"
+            ]
+        },
+        {
+            "seq_id": 12,
+            "moment": "Conceptualicemos",
+            "page": 5,
+            "skills": [
+                "Estructura social",
+                "Economía mercantil"
+            ]
+        },
+        {
+            "seq_id": 13,
+            "moment": "Conceptualicemos",
+            "page": 5,
+            "skills": [
+                "Economía agrícola",
+                "Impacto social de la deuda"
+            ]
+        },
+        {
+            "seq_id": 14,
+            "moment": "Conceptualicemos",
+            "page": 5,
+            "skills": [
+                "Finanzas públicas",
+                "Historia económica"
+            ]
+        },
+        {
+            "seq_id": 15,
+            "moment": "Conceptualicemos",
+            "page": 5,
+            "skills": [
+                "Economía global",
+                "Deuda externa"
+            ]
+        },
+        {
+            "seq_id": 16,
+            "moment": "Practiquemos",
+            "page": 5,
+            "skills": [
+                "Análisis de clases sociales",
+                "Comprensión de estructuras económicas"
+            ]
+        },
+        {
+            "seq_id": 17,
+            "moment": "Practiquemos",
+            "page": 6,
+            "skills": [
+                "Análisis de clases sociales",
+                "Impacto económico de la burguesía",
+                "Comparación histórica"
+            ]
+        },
+        {
+            "seq_id": 18,
+            "moment": "Conceptualicemos",
+            "page": 6,
+            "skills": [
+                "Interpretación de imágenes históricas",
+                "Comprensión del comercio colonial",
+                "Relación entre tecnología y economía"
+            ]
+        },
+        {
+            "seq_id": 19,
+            "moment": "Indaguemos",
+            "page": 7,
+            "skills": [
+                "Comprensión del comercio internacional",
+                "Impacto económico del colonialismo"
+            ]
+        },
+        {
+            "seq_id": 20,
+            "moment": "Conceptualicemos",
+            "page": 7,
+            "skills": [
+                "Análisis de la expansión imperial",
+                "Historia de los imperios coloniales"
+            ]
+        },
+        {
+            "seq_id": 21,
+            "moment": "Conceptualicemos",
+            "page": 7,
+            "skills": [
+                "Comprensión de la Revolución Industrial",
+                "Transformaciones económicas del siglo XVIII"
+            ]
+        },
+        {
+            "seq_id": 22,
+            "moment": "Conceptualicemos",
+            "page": 8,
+            "skills": [
+                "Evolución del capitalismo",
+                "Impacto de la producción agrícola en la sociedad medieval",
+                "Transición del feudalismo al capitalismo"
+            ]
+        },
+        {
+            "seq_id": 23,
+            "moment": "Conceptualicemos",
+            "page": 9,
+            "skills": [
+                "Desarrollo de la burguesía",
+                "Cambio de mentalidad religiosa"
+            ]
+        },
+        {
+            "seq_id": 24,
+            "moment": "Conceptualicemos",
+            "page": 9,
+            "skills": [
+                "Transformación económica",
+                "Autonomía del campesinado"
+            ]
+        },
+        {
+            "seq_id": 25,
+            "moment": "Conceptualicemos",
+            "page": 9,
+            "skills": [
+                "Especialización económica",
+                "Expansión del comercio"
+            ]
+        },
+        {
+            "seq_id": 26,
+            "moment": "Conceptualicemos",
+            "page": 10,
+            "skills": [
+                "Desarrollo del comercio europeo",
+                "Innovaciones en la navegación"
+            ]
+        },
+        {
+            "seq_id": 27,
+            "moment": "Conceptualicemos",
+            "page": 10,
+            "skills": [
+                "Colonización del Nuevo Mundo",
+                "Impacto económico de las colonias"
+            ]
+        },
+        {
+            "seq_id": 28,
+            "moment": "Conceptualicemos",
+            "page": 10,
+            "skills": [
+                "Desarrollo del sistema financiero",
+                "Rol de los puertos comerciales"
+            ]
+        },
+        {
+            "seq_id": 29,
+            "moment": "Conceptualicemos",
+            "page": 10,
+            "skills": [
+                "Flujo de metales preciosos",
+                "Interdependencia económica europea"
+            ]
+        },
+        {
+            "seq_id": 30,
+            "moment": "Conceptualicemos",
+            "page": 11,
+            "skills": [
+                "Desarrollo del capitalismo",
+                "Transformaciones económicas"
+            ]
+        },
+        {
+            "seq_id": 31,
+            "moment": "Conceptualicemos",
+            "page": 11,
+            "skills": [
+                "Revolución Agrícola",
+                "Cambio en la estructura laboral"
+            ]
+        },
+        {
+            "seq_id": 32,
+            "moment": "Conceptualicemos",
+            "page": 12,
+            "skills": [
+                "Desarrollo económico",
+                "Historia financiera"
+            ]
+        },
+        {
+            "seq_id": 33,
+            "moment": "Conceptualicemos",
+            "page": 12,
+            "skills": [
+                "Infraestructura de transporte",
+                "Revolución Industrial"
+            ]
+        },
+        {
+            "seq_id": 34,
+            "moment": "Conceptualicemos",
+            "page": 12,
+            "skills": [
+                "Industrialización",
+                "Especialización económica"
+            ]
+        },
+        {
+            "seq_id": 35,
+            "moment": "Conceptualicemos",
+            "page": 13,
+            "skills": [
+                "Organización del trabajo",
+                "Especialización laboral"
+            ]
+        },
+        {
+            "seq_id": 36,
+            "moment": "Conceptualicemos",
+            "page": 13,
+            "skills": [
+                "Innovación técnica",
+                "Revolución Industrial",
+                "Impacto de la maquinaria"
+            ]
+        },
+        {
+            "seq_id": 37,
+            "moment": "Conceptualicemos",
+            "page": 14,
+            "skills": [
+                "Desarrollo del capitalismo",
+                "Historia económica"
+            ]
+        },
+        {
+            "seq_id": 38,
+            "moment": "Conceptualicemos",
+            "page": 14,
+            "skills": [
+                "Impacto del colonialismo",
+                "Transformación industrial"
+            ]
+        },
+        {
+            "seq_id": 39,
+            "moment": "Conceptualicemos",
+            "page": 14,
+            "skills": [
+                "Innovación tecnológica",
+                "Revolución Industrial"
+            ]
+        },
+        {
+            "seq_id": 40,
+            "moment": "Conceptualicemos",
+            "page": 14,
+            "skills": [
+                "Financiamiento industrial",
+                "Capitalismo"
+            ]
+        },
+        {
+            "seq_id": 41,
+            "moment": "Conceptualicemos",
+            "page": 14,
+            "skills": [
+                "Análisis del capitalismo",
+                "Interrelación de factores económicos"
+            ]
+        },
+        {
+            "seq_id": 42,
+            "moment": "Conceptualicemos",
+            "page": 15,
+            "skills": [
+                "Causalidad histórica",
+                "Desarrollo del capitalismo",
+                "Transformaciones económicas"
+            ]
+        },
+        {
+            "seq_id": 43,
+            "moment": "Practiquemos",
+            "page": 15,
+            "skills": [
+                "Análisis de cambios históricos",
+                "Identificación de factores económicos",
+                "Comprensión de la especialización laboral"
+            ]
+        },
+        {
+            "seq_id": 44,
+            "moment": "Evaluemos",
+            "page": 15,
+            "skills": [
+                "Autoevaluación",
+                "Presentación de trabajos académicos"
+            ]
+        }
+    ]
+}

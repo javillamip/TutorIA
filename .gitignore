@@ -1,0 +1,27 @@
+# Secrets
+.env
+*.env
+src/.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# OS
+.DS_Store
+
+# Databases
+*.db
+
+# Logs
+*.log
+logs/
+
+# Local run-state / build caches
+.cheap_mode
+docs/tectonic

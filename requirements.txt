@@ -1,0 +1,13 @@
+streamlit
+streamlit-agraph
+langchain
+langchain-openai
+langchain-community
+langchain-core
+langsmith
+python-dotenv
+pydantic
+PyMuPDF
+openai
+python-docx
+langgraph

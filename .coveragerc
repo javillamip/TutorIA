@@ -1,0 +1,5 @@
+[run]
+omit =
+    src/simulation_runner.py
+    src/ui/*
+    src/scripts/*
