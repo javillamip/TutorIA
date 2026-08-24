@@ -29,12 +29,6 @@ def calculate_cost(model_name: str, cb) -> float:
         # Input: $2.50 / 1M, Output: $15.00 / 1M
         return (prompt_tokens * 2.50 / 1000000) + (completion_tokens * 15.0 / 1000000)
 
-    # 2b. GPT-4.1 nano (Hyper Cheap Mode target - verified against OpenAI's pricing page;
-    # cheaper gpt-5-nano/gpt-5-mini were ruled out for not supporting presence_penalty)
-    elif "gpt-4.1-nano" in model_name_lower:
-        # Input: $0.10 / 1M, Output: $0.40 / 1M
-        return (prompt_tokens * 0.10 / 1000000) + (completion_tokens * 0.40 / 1000000)
-
     # 3. Standard GPT-4o
     elif "gpt-4o" in model_name_lower:
         return (prompt_tokens * 5.0 / 1000000) + (completion_tokens * 15.0 / 1000000)

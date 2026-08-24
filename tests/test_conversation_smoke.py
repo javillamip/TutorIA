@@ -11,15 +11,11 @@ opening a PR that touches the evaluator/BKT/MDP/generator pipeline.
 Assertions are structural (enum membership, value ranges, cost ceiling), not exact text,
 since LLM output varies run to run. One assertion directly encodes the rule SCRUM-1
 violated: a DIRECT_CORRECTION or SCAFFOLDING_HINT response must not end in a question.
-
-Uses Hyper Cheap Mode (gpt-5-nano, $0.05/$0.40 per 1M tokens - verified against OpenAI's
-pricing page) rather than regular Cheap Mode (gpt-5.4-nano, $0.20/$1.25), since this test's
-only job is exercising the pipeline shape, not response quality.
 """
 
 import os
 
-os.environ["HYPER_CHEAP_MODE"] = "true"
+os.environ["CHEAP_MODE"] = "true"
 
 import sys
 

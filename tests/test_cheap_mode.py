@@ -5,7 +5,7 @@ from unittest.mock import mock_open, patch
 import pytest
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from src.utils.cheap_mode import get_model_name, is_cheap_mode, is_hyper_cheap_mode, set_cheap_mode
+from src.utils.cheap_mode import get_model_name, is_cheap_mode, set_cheap_mode
 from src.utils.pricing import calculate_cost
 
 
@@ -87,36 +87,6 @@ def test_get_model_name_cheap_mode():
         assert get_model_name("other-model") == "other-model"
 
 
-def test_is_hyper_cheap_mode_env():
-    """Hyper Cheap Mode is controlled purely by the HYPER_CHEAP_MODE env var."""
-    with patch.dict(os.environ, {"HYPER_CHEAP_MODE": "true"}):
-        assert is_hyper_cheap_mode() is True
-    with patch.dict(os.environ, {"HYPER_CHEAP_MODE": "1"}):
-        assert is_hyper_cheap_mode() is True
-    with patch.dict(os.environ, {"HYPER_CHEAP_MODE": "false"}):
-        assert is_hyper_cheap_mode() is False
-    with patch.dict(os.environ, {}, clear=True):
-        assert is_hyper_cheap_mode() is False
-
-
-def test_get_model_name_hyper_cheap_mode():
-    """Hyper Cheap Mode floors every OpenAI model at gpt-4.1-nano, the cheapest verified tier -
-    and takes precedence over regular Cheap Mode regardless of its state."""
-    with patch("src.utils.cheap_mode.is_hyper_cheap_mode", return_value=True):
-        with patch("src.utils.cheap_mode.is_cheap_mode", return_value=False):
-            assert get_model_name("gpt-5.5-pro") == "gpt-4.1-nano"
-            assert get_model_name("gpt-5.4") == "gpt-4.1-nano"
-            assert get_model_name("gpt-5.4-nano") == "gpt-4.1-nano"
-            assert get_model_name("gpt-4o") == "gpt-4.1-nano"
-
-        # Takes precedence even when regular Cheap Mode is also on.
-        with patch("src.utils.cheap_mode.is_cheap_mode", return_value=True):
-            assert get_model_name("gpt-5.5-pro") == "gpt-4.1-nano"
-
-        # Non-OpenAI models are left untouched, same as regular Cheap Mode's behavior.
-        assert get_model_name("claude-sonnet-4-6") == "claude-sonnet-4-6"
-
-
 def test_pricing_calculation():
     """Test that calculate_cost calculates correctly for all models including new ones."""
     cb = MockTokenCounter(prompt_tokens=1000000, completion_tokens=1000000)  # 1M tokens each
@@ -141,8 +111,3 @@ def test_pricing_calculation():
 
     # gpt-4o: $5.00 input, $15.00 output
     assert calculate_cost("gpt-4o", cb) == 20.0
-
-    # gpt-4.1-nano (hyper cheap mode target - verified against OpenAI's pricing page and
-    # empirically confirmed to support presence_penalty, unlike the gpt-5/gpt-5-mini
-    # line, 2026-08-24): $0.10 input, $0.40 output
-    assert pytest.approx(calculate_cost("gpt-4.1-nano", cb)) == 0.50

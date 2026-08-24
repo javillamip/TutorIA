@@ -39,13 +39,10 @@ make test-unit       # pytest tests/ excluding the UI test files
 make test-ui         # pytest tests/test_ui_*.py (run separately — streamlit module shadowing otherwise)
 make test-integration # pytest src/simulation/test_integration.py
 make test-audits     # pytest src/simulation/audits/ (Gaslighter, Adversarial, etc. scripted student audits)
-make test-smoke      # tests/test_conversation_smoke.py - real API calls under Hyper Cheap Mode
-                     #   (gpt-4.1-nano, cheaper than regular Cheap Mode's gpt-5.4-nano floor -
-                     #   gpt-5-nano/gpt-5-mini are cheaper still but rejected outright, they don't
-                     #   support the presence_penalty param the generator call passes), a few
-                     #   scripted turns through the actual Orchestrator. Catches integration-level
-                     #   regressions (e.g. an MDP action's response violating its own actionability
-                     #   rule) that mocked unit tests can't. Not run in CI - run locally pre-PR.
+make test-smoke      # tests/test_conversation_smoke.py - real API calls, cheap mode, a few scripted
+                     #   turns through the actual Orchestrator. Catches integration-level regressions
+                     #   (e.g. an MDP action's response violating its own actionability rule) that
+                     #   mocked unit tests can't. Not run in CI (costs money) - run locally pre-PR.
 make test-all        # unit + ui + integration + audits
 make test            # default: unit + ui (this is what `make test` alone runs)
 make test-cov        # full suite with coverage, fails under 60%
