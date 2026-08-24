@@ -1,5 +1,7 @@
 ---
-description: Work a Jira issue (bug, story, task, or feature) end-to-end - branch, implement, test, review, PR, transition
+name: work-on
+description: Work a Jira issue (bug, story, task, or feature) end-to-end - branch, implement, test, review, PR, transition. Invoke directly as /work-on <JIRA-KEY>.
+disable-model-invocation: true
 ---
 
 Work Jira issue **$ARGUMENTS** end to end, following `dev_checklist.md`. Applies to any issue
