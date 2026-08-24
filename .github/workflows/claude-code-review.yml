@@ -12,6 +12,17 @@ name: Claude Code Review
 # content and echoing it into a public comment (confirmed exploitable in that run, not just
 # theoretical). A diff review never needs that content anyway - files under the git-crypt
 # boundary just appear as ciphertext/binary in the diff, which is correct.
+#
+# Known latent gap (not currently causing a problem, flagged by the reviewer's own 4th run):
+# --edit-last below is scoped to the commenting *user* (github-actions[bot]), not to this
+# workflow specifically. ci.yml posts no PR comments today, so nothing collides - but if any
+# other GITHUB_TOKEN-authenticated step ever starts commenting on PRs after this one runs, a
+# later push would overwrite that comment instead of this reviewer's own. track_progress /
+# use_sticky_comment (the action's built-in mechanism for this) were considered but are
+# documented as built for interactive @claude-mention "tag mode", not a custom `prompt` in
+# automation mode - swapping to them traded a understood gap for unverified compatibility, so
+# the hand-rolled --edit-last stayed. The robust fix, if this ever becomes live: a hidden
+# marker in the comment body plus an explicit `gh api` lookup+patch instead of --edit-last.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -37,7 +48,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # 2, not 0: pull_request checks out the merge ref, so HEAD^1 is the merge base by
+          # construction - verified against the actual run (HEAD's parents were the base tip
+          # and the PR head exactly). gh pr diff/view need no local history at all; the git
+          # diff/log fallbacks in --allowedTools only need one commit back, not full history.
+          fetch-depth: 2
 
       - uses: anthropics/claude-code-action@v1
         with:
