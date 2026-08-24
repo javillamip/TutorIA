@@ -25,6 +25,11 @@
             "type": "command",
             "if": "Bash(git commit*)",
             "command": "/Users/josevillamizar/Documents/personal/universidad/PI3/TutorIA/antigravity_ai_project/scripts/precommit_guard.sh > /tmp/tutoria_guard_out.txt 2>&1; if [ $? -ne 0 ]; then jq -n --arg reason \"$(cat /tmp/tutoria_guard_out.txt)\" '{hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"deny\", permissionDecisionReason: $reason}}'; fi"
+          },
+          {
+            "type": "command",
+            "if": "Bash(git push*)",
+            "command": "CMD_STR=$(jq -r '.tool_input.command // empty'); OUT=$(/Users/josevillamizar/Documents/personal/universidad/PI3/TutorIA/antigravity_ai_project/scripts/no_direct_push_guard.sh \"$CMD_STR\" 2>&1); if [ $? -ne 0 ]; then jq -n --arg reason \"$OUT\" '{hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"deny\", permissionDecisionReason: $reason}}'; fi"
           }
         ]
       }

@@ -42,10 +42,17 @@ type (Error/Bug, Historia/Story, Tarea/Task, Feature, Epic) - not bug-specific.
 9. **Review**: run `/code-review` on the diff. Run `/security-review` too if the change touches
    anything secret- or auth-adjacent.
 
-10. **Ship**: commit referencing $ARGUMENTS in the message, push the branch, open a PR with
-    `gh pr create` (reference the Jira key in the PR body too).
+10. **Ship**: commit referencing $ARGUMENTS in the message, push the *branch* (never `main`),
+    open a PR with `gh pr create` including a proper description (what changed, why, reference to
+    $ARGUMENTS, reference to `dev_checklist.md`). Watch the CI run to actual completion via
+    `gh run watch` - don't just trust the push.
 
-11. **Update Jira**: use `transitionJiraIssue` to move $ARGUMENTS to the appropriate status (e.g.
-    In Progress when starting, In Review once the PR is open).
+11. **Update Jira**: use `transitionJiraIssue` to move $ARGUMENTS to In Review once the PR is open.
 
-12. **Report back**: give the user the PR link and the Jira link.
+12. **Wait for explicit approval**: report the PR link and ask the user to review it. **Do not
+    merge the PR yourself under any circumstances** - not when CI is green, not when
+    `/code-review` found nothing, not when it seems obviously fine. Only call `gh pr merge` after
+    the user explicitly says to merge, in this conversation.
+
+13. **Merge & close out**: once approved, merge, then `transitionJiraIssue` to Done and report
+    back with the final PR/Jira links.

@@ -58,7 +58,15 @@ stay manual, per `dev_checklist.md`.
 Use `/work-on <JIRA-KEY>` for anything tracked in Jira (bug, story, task, feature) - it runs the
 full loop: fetch the ticket, branch, implement, lint + test (+ smoke/audits when the conversation
 pipeline is touched), version bump, `/code-review`, PR, Jira transition. For anything not
-Jira-tracked, follow `dev_checklist.md` directly. Feature branch + PR, not direct pushes to `main`.
+Jira-tracked, follow `dev_checklist.md` directly.
+
+**No direct pushes to `main`, ever - no exceptions.** Every change is a properly named branch +
+PR: CI must pass, `/code-review` must run, and the user must give **explicit** approval in chat
+before the PR is merged - never merge on your own judgment, even if CI is green and the diff
+looks obviously correct. This is enforced two ways, not just by following instructions: GitHub
+branch protection on `main` (PR required, CI required, enforced even for admins, no force-push)
+rejects it server-side, and a local `PreToolUse` hook (`scripts/no_direct_push_guard.sh`) blocks
+the attempt before it even reaches the network.
 
 Tests are always invoked with `PYTHONPATH=.` (see Makefile) because modules import as `from src.xxx import yyy`.
 To run a single test outside `make`:
