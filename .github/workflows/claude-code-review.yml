@@ -5,6 +5,13 @@ name: Claude Code Review
 # plain built-in GITHUB_TOKEN instead, and posts one top-level summary comment rather than
 # inline-diff comments (which need the App). Authenticates to Claude with an OAuth token tied
 # to the Pro subscription, not a separate pay-per-use API key.
+#
+# Deliberately does NOT unlock git-crypt. The reviewer's own first real run caught this: on a
+# public repo, --allowedTools only gates Bash, not Read/Grep/Glob - so an attacker-controlled
+# PR diff could prompt-inject the reviewer into reading decrypted docs/scratch/registry.py
+# content and echoing it into a public comment (confirmed exploitable in that run, not just
+# theoretical). A diff review never needs that content anyway - files under the git-crypt
+# boundary just appear as ciphertext/binary in the diff, which is correct.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -21,16 +28,11 @@ jobs:
   review:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Install git-crypt
-        run: sudo apt-get update && sudo apt-get install -y git-crypt
-
-      - name: Unlock git-crypt
-        run: echo "${{ secrets.GIT_CRYPT_KEY }}" | base64 -d > /tmp/git-crypt.key && git-crypt unlock /tmp/git-crypt.key && rm /tmp/git-crypt.key
 
       - uses: anthropics/claude-code-action@v1
         with:
