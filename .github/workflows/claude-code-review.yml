@@ -13,6 +13,10 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   review:
     if: github.event.pull_request.draft == false
@@ -20,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Install git-crypt
         run: sudo apt-get update && sudo apt-get install -y git-crypt
@@ -39,4 +43,4 @@ jobs:
             `gh pr comment ${{ github.event.pull_request.number }} --body "..."`. Lead with a
             one-line verdict (e.g. "No issues found" or "N findings"). Only elaborate on real,
             specific findings - file/line references, not general commentary.
-          claude_args: '--allowedTools "Bash(gh pr comment:*)"'
+          claude_args: '--allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(git diff:*),Bash(git log:*),Bash(gh pr comment:*)"'
