@@ -14,7 +14,9 @@ rubrics) used to produce the paper material under `docs/`. This is not a git rep
 All commands assume the `.venv` created by `make install` and run from the project root.
 
 ```bash
-make install        # python3 -m venv .venv && pip install -r requirements.txt + pytest
+make install        # python3 -m venv .venv && pip install -r requirements.txt + pytest + ruff
+make lint            # ruff check . (no changes made, CI-safe)
+make format          # ruff format . && ruff check --fix . (auto-fixes)
 make run             # streamlit run src/ui/app.py  (the Streamlit dashboard/UI)
 make run-sim         # python src/simulation_runner.py (scripted CLI simulation)
 make extract-dag     # python src/scripts/extract_dag.py (LLM-extract curriculum DAG into src/database/dag_*.json)
@@ -23,11 +25,26 @@ make test-unit       # pytest tests/ excluding the UI test files
 make test-ui         # pytest tests/test_ui_*.py (run separately — streamlit module shadowing otherwise)
 make test-integration # pytest src/simulation/test_integration.py
 make test-audits     # pytest src/simulation/audits/ (Gaslighter, Adversarial, etc. scripted student audits)
+make test-smoke      # tests/test_conversation_smoke.py - real API calls, cheap mode, a few scripted
+                     #   turns through the actual Orchestrator. Catches integration-level regressions
+                     #   (e.g. an MDP action's response violating its own actionability rule) that
+                     #   mocked unit tests can't. Not run in CI (costs money) - run locally pre-PR.
 make test-all        # unit + ui + integration + audits
 make test            # default: unit + ui (this is what `make test` alone runs)
 make test-cov        # full suite with coverage, fails under 60%
 make clean           # remove .venv, __pycache__, .pytest_cache
 ```
+
+CI (`.github/workflows/ci.yml`) runs `make lint` + `make test-unit` on every push/PR to `main` -
+no API keys involved, so it can't run `test-smoke`, `test-audits`, or `test-integration`. Those
+stay manual, per `dev_checklist.md`.
+
+## Fixing or building something
+
+Use `/work-on <JIRA-KEY>` for anything tracked in Jira (bug, story, task, feature) - it runs the
+full loop: fetch the ticket, branch, implement, lint + test (+ smoke/audits when the conversation
+pipeline is touched), version bump, `/code-review`, PR, Jira transition. For anything not
+Jira-tracked, follow `dev_checklist.md` directly. Feature branch + PR, not direct pushes to `main`.
 
 Tests are always invoked with `PYTHONPATH=.` (see Makefile) because modules import as `from src.xxx import yyy`.
 To run a single test outside `make`:
@@ -164,6 +181,5 @@ domain map consumed by `extract_dag.py`.
 - Docstrings across `orchestrator.py`, `mastery.py`, `curriculum_graph.py`, `db.py`, `prompts/registry.py`,
   `evaluation/*.py` are intentionally exhaustive (Objective / Callers & Callees / Expected Behavior / exact
   input-output shapes) — read them before changing behavior, they're accurate and detailed by design.
-- `dev_checklist.md` at the project root is the pre-commit checklist this project actually uses: run `make test`,
-  update tests for core-logic changes, run the relevant audits for prompt/LLM changes, bump
-  `Orchestrator.TUTOR_VERSION`, and log the change in `docs/versions/v<X>_current_state.md`.
+- `dev_checklist.md` is the definition-of-done this project actually uses — see "Fixing or
+  building something" above.

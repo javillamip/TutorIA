@@ -1,6 +1,6 @@
-import sys
-from src.database import db
 import json
+
+from src.database import db
 
 session_id = "live_human_c6c3e3b1"
 

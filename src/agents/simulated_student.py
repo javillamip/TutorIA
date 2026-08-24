@@ -1,23 +1,23 @@
 import os
 import sys
+
 from dotenv import load_dotenv
+from langchain_community.callbacks.manager import get_openai_callback
+from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
-from langchain_core.messages import SystemMessage, HumanMessage
 from langsmith import traceable
 from pydantic import BaseModel, Field
-from typing import List
-from langchain_community.callbacks.manager import get_openai_callback
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from src.database import db
-from src.utils.pricing import calculate_cost
 from src.prompts.registry import get_prompt, get_student_archetype_system_message
-from src.utils.logger import get_logger
 from src.utils.cheap_mode import get_model_name
+from src.utils.logger import get_logger
+from src.utils.pricing import calculate_cost
 
 logger = get_logger(__name__)
 
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
+
 
 class UnlockedConcepts(BaseModel):
     """
@@ -26,7 +26,11 @@ class UnlockedConcepts(BaseModel):
     Objective:
         Extracts atomic concepts from the tutor's response that the simulated student has successfully parsed and 'learned'.
     """
-    concepts: List[str] = Field(description="Lista de conceptos históricos nuevos que el Tutor acaba de explicar de forma clara y exitosa.")
+
+    concepts: list[str] = Field(
+        description="Lista de conceptos históricos nuevos que el Tutor acaba de explicar de forma clara y exitosa."
+    )
+
 
 class RefinedResponse(BaseModel):
     """
@@ -35,8 +39,14 @@ class RefinedResponse(BaseModel):
     Objective:
         Acts as a safety filter to forcefully remove 'Prior-Knowledge Entanglement' (where the student leaks expert knowledge they shouldn't possess) before outputting the final response.
     """
-    refined_text: str = Field(description="El texto final podado de anacronismos o conocimiento experto, adaptado al arquetipo.")
-    leaked_concepts_pruned: List[str] = Field(description="Lista de conceptos expertos que se eliminaron del borrador original.")
+
+    refined_text: str = Field(
+        description="El texto final podado de anacronismos o conocimiento experto, adaptado al arquetipo."
+    )
+    leaked_concepts_pruned: list[str] = Field(
+        description="Lista de conceptos expertos que se eliminaron del borrador original."
+    )
+
 
 class StudentDraft(BaseModel):
     """
@@ -45,8 +55,10 @@ class StudentDraft(BaseModel):
     Objective:
         Implements a Chain-of-Thought scratchpad to allow the student to strategize their misconceptions (or adversarial goals) before speaking.
     """
+
     razonamiento_interno: str = Field(description="Plan de imperfección o terquedad.")
     respuesta: str = Field(description="La respuesta del estudiante simulado.")
+
 
 class DraftSelection(BaseModel):
     """
@@ -55,21 +67,26 @@ class DraftSelection(BaseModel):
     Objective:
         Selects the best candidate from multiple generated drafts based on how well it adheres to the epistemic ignorance boundary and archetype constraints.
     """
+
     selected_index: int = Field(description="El índice (0, 1 o 2) del borrador más realista e imperfecto.")
-    reasoning: str = Field(description="Breve justificación de por qué este borrador refleja mejor la falta de competencia experta y evita la sicofancia.")
+    reasoning: str = Field(
+        description="Breve justificación de por qué este borrador refleja mejor la falta de competencia experta y evita la sicofancia."
+    )
+
 
 class EpistemicSimulatedStudent:
     """
     High-Fidelity Simulated Student Agent used for curriculum regression testing.
-    
+
     Objective / Intention:
-        Provides an adversarial, rigorously constrained student model to validate the TutorIA orchestrator. 
+        Provides an adversarial, rigorously constrained student model to validate the TutorIA orchestrator.
         Implements Epistemic State Specification (ESS), Beam Search generation, and Knowledge Graph (KG) masking to simulate genuine ignorance and cognitive decay.
 
     Callers & Callees:
         - Called by: `src/ui/pages/3_Run_Simulations.py` and `src/evaluation/sim_evaluator.py`.
         - Calls: OpenAI API (via LangChain structured outputs) simulating Drafting, Judging, Refining, and Learning steps.
     """
+
     def __init__(self, archetype="Fact-Collector", tau_id="05-027"):
         """
         Initializes the simulated student.
@@ -86,25 +103,36 @@ class EpistemicSimulatedStudent:
         # Dictionary tracking concept name -> confidence score
         self.unlocked_kg_nodes = {}
         self.current_turn = 0
-        
+
         # Load DAG keywords for Q-Matrix mapping
         import json
-        dag_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'database', f'dag_{tau_id}.json')
+
+        dag_path = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "..", "database", f"dag_{tau_id}.json"
+        )
         try:
-            with open(dag_path, 'r', encoding='utf-8') as f:
+            with open(dag_path, encoding="utf-8") as f:
                 dag_data = json.load(f)["nodes"]
                 self.dag_keywords = [node.get("summary", "") for node in dag_data if node.get("summary")]
         except Exception:
             self.dag_keywords = []
-        
+
         # Base LLM for generating draft responses
-        self.draft_llm = ChatOpenAI(model=get_model_name("gpt-5.4-mini"), temperature=0.9).with_structured_output(StudentDraft)
+        self.draft_llm = ChatOpenAI(
+            model=get_model_name("gpt-5.4-mini"), temperature=0.9
+        ).with_structured_output(StudentDraft)
         # Judge LLM for Beam Search
-        self.judge_llm = ChatOpenAI(model=get_model_name("gpt-5.4-mini"), temperature=0.0).with_structured_output(DraftSelection)
+        self.judge_llm = ChatOpenAI(
+            model=get_model_name("gpt-5.4-mini"), temperature=0.0
+        ).with_structured_output(DraftSelection)
         # Refinement LLM to prevent Prior-Knowledge Entanglement
-        self.refiner_llm = ChatOpenAI(model=get_model_name("gpt-5.4-mini"), temperature=0.0).with_structured_output(RefinedResponse)
+        self.refiner_llm = ChatOpenAI(
+            model=get_model_name("gpt-5.4-mini"), temperature=0.0
+        ).with_structured_output(RefinedResponse)
         # ToM/Learning LLM to update the KG
-        self.learning_llm = ChatOpenAI(model=get_model_name("gpt-5.4-mini"), temperature=0.0).with_structured_output(UnlockedConcepts)
+        self.learning_llm = ChatOpenAI(
+            model=get_model_name("gpt-5.4-mini"), temperature=0.0
+        ).with_structured_output(UnlockedConcepts)
 
     def _get_archetype_prompt(self):
         """
@@ -153,13 +181,15 @@ class EpistemicSimulatedStudent:
         """
         if not self.unlocked_kg_nodes:
             return "Ninguno. Eres una Tabula Rasa."
-            
+
         context_parts = []
         for concept, data in self.unlocked_kg_nodes.items():
             conf = data.get("confidence", 1.0)
             if conf < 0.5:
                 # Mask heavily decayed concepts
-                context_parts.append(f"[CONCEPTO OLVIDADO: Algo relacionado con {concept[:5]}... pero no recuerdas bien]")
+                context_parts.append(
+                    f"[CONCEPTO OLVIDADO: Algo relacionado con {concept[:5]}... pero no recuerdas bien]"
+                )
             else:
                 context_parts.append(concept)
         return ", ".join(context_parts)
@@ -180,31 +210,37 @@ class EpistemicSimulatedStudent:
             dict: The draft payload containing the raw LLM output and the extracted spoken text.
         """
         kg_context = self._get_kg_context()
-        
+
         # Working Memory Bottleneck: Limit chat history to last 5 lines/exchanges
         import re
+
         # Splitting by \n only when followed by TUTOR: or STUDENT: to preserve multi-paragraph messages
-        history_turns = re.split(r'\n(?=(?:TUTOR|STUDENT):)', chat_history.strip())
+        history_turns = re.split(r"\n(?=(?:TUTOR|STUDENT):)", chat_history.strip())
         truncated_history = "\n".join(history_turns[-10:]) if len(history_turns) > 10 else chat_history
-        
+
         draft_def = get_prompt("student_draft")
         prompt = draft_def.human_message_template.format(
-            kg_context=kg_context,
-            chat_history=truncated_history,
-            tutor_message=tutor_message
+            kg_context=kg_context, chat_history=truncated_history, tutor_message=tutor_message
         )
-        response = self.draft_llm.invoke([
-            SystemMessage(content=get_student_archetype_system_message(self.archetype)),
-            HumanMessage(content=prompt)
-        ])
+        response = self.draft_llm.invoke(
+            [
+                SystemMessage(content=get_student_archetype_system_message(self.archetype)),
+                HumanMessage(content=prompt),
+            ]
+        )
         import re
+
         raw = response.respuesta
-        match = re.search(r'<respuesta_hablada>(.*?)</respuesta_hablada>', raw, re.DOTALL)
-        spoken_response = match.group(1).strip() if match else re.sub(r'<razonamiento_interno>.*?</razonamiento_interno>', '', raw, flags=re.DOTALL).strip()
+        match = re.search(r"<respuesta_hablada>(.*?)</respuesta_hablada>", raw, re.DOTALL)
+        spoken_response = (
+            match.group(1).strip()
+            if match
+            else re.sub(r"<razonamiento_interno>.*?</razonamiento_interno>", "", raw, flags=re.DOTALL).strip()
+        )
         return {"prompt": prompt, "output": response.model_dump(), "respuesta": spoken_response}
-        
+
     @traceable(run_type="chain", name="ESS_Judge_Drafts")
-    def _judge_drafts(self, drafts: List[str], tutor_message: str) -> str:
+    def _judge_drafts(self, drafts: list[str], tutor_message: str) -> str:
         """
         Step 2 of the ESS Pipeline: Beam Search selection among multiple drafts.
 
@@ -221,19 +257,16 @@ class EpistemicSimulatedStudent:
         drafts_xml = "\n".join([f"[{i}] {d}" for i, d in enumerate(drafts)])
         judge_def = get_prompt("student_judge")
         prompt = judge_def.human_message_template.format(
-            num_drafts=len(drafts),
-            tutor_message=tutor_message,
-            drafts_xml=drafts_xml
+            num_drafts=len(drafts), tutor_message=tutor_message, drafts_xml=drafts_xml
         )
-        result = self.judge_llm.invoke([
-            SystemMessage(content=judge_def.system_message),
-            HumanMessage(content=prompt)
-        ])
-        
+        result = self.judge_llm.invoke(
+            [SystemMessage(content=judge_def.system_message), HumanMessage(content=prompt)]
+        )
+
         idx = result.selected_index
         if idx < 0 or idx >= len(drafts):
             idx = 0
-            
+
         print(f"⚖️ Juez seleccionó borrador {idx}: {result.reasoning}")
         return {"prompt": prompt, "output": result.model_dump(), "selected_draft": drafts[idx]}
 
@@ -246,18 +279,20 @@ class EpistemicSimulatedStudent:
             To pass the selected draft through a strict Refiner LLM that forcefully removes any historical facts or vocabulary that are not present in the `kg_context`.
         """
         kg_context = self._get_kg_context()
-        
+
         refiner_def = get_prompt("student_refiner")
         prompt = refiner_def.human_message_template.format(
-            kg_context=kg_context,
-            tutor_message=tutor_message,
-            draft=draft
+            kg_context=kg_context, tutor_message=tutor_message, draft=draft
         )
-        result = self.refiner_llm.invoke([
-            SystemMessage(content=refiner_def.system_message),
-            HumanMessage(content=prompt)
-        ])
-        return {"prompt": prompt, "output": result.model_dump(), "refined_text": result.refined_text, "pruned": result.leaked_concepts_pruned}
+        result = self.refiner_llm.invoke(
+            [SystemMessage(content=refiner_def.system_message), HumanMessage(content=prompt)]
+        )
+        return {
+            "prompt": prompt,
+            "output": result.model_dump(),
+            "refined_text": result.refined_text,
+            "pruned": result.leaked_concepts_pruned,
+        }
 
     @traceable(run_type="chain", name="ESS_Learning_Step")
     def _learning_step(self, tutor_message: str, final_response: str):
@@ -269,13 +304,11 @@ class EpistemicSimulatedStudent:
         """
         learner_def = get_prompt("student_learner")
         prompt = learner_def.human_message_template.format(
-            tutor_message=tutor_message,
-            student_response=final_response
+            tutor_message=tutor_message, student_response=final_response
         )
-        result = self.learning_llm.invoke([
-            SystemMessage(content=learner_def.system_message),
-            HumanMessage(content=prompt)
-        ])
+        result = self.learning_llm.invoke(
+            [SystemMessage(content=learner_def.system_message), HumanMessage(content=prompt)]
+        )
         return {"prompt": prompt, "output": result.model_dump(), "concepts": result.concepts}
 
     def _calculate_learning_gate(self, tutor_message: str, dag_keywords: list) -> float:
@@ -293,14 +326,14 @@ class EpistemicSimulatedStudent:
             float: A multiplier between 0.0 (overloaded) and 1.0 (optimal) applied to the initial memory confidence.
         """
         tutor_message_lower = tutor_message.lower()
-        
+
         # Count how many distinct concepts from the curriculum are dumped in this turn
         incoming_concepts = sum(1 for keyword in dag_keywords if keyword.lower() in tutor_message_lower)
-        
+
         # Enforce minimum of 1 to avoid division by zero
         incoming_concepts = max(1, incoming_concepts)
-        cognitive_capacity = 5.0 
-        
+        cognitive_capacity = 5.0
+
         return min(1.0, cognitive_capacity / incoming_concepts)
 
     def _apply_forgetting_curve(self):
@@ -311,6 +344,7 @@ class EpistemicSimulatedStudent:
             To degrade the `confidence` score of every unlocked concept based on the number of turns (Delta T) since it was last activated.
         """
         import math
+
         forget_rate = 0.15
         for concept in list(self.unlocked_kg_nodes.keys()):
             last_turn = self.unlocked_kg_nodes[concept].get("last_turn", self.current_turn)
@@ -335,7 +369,7 @@ class EpistemicSimulatedStudent:
         """
         self.current_turn += 1
         self._apply_forgetting_curve()
-        
+
         logger.info(f"Simulated Student ({self.archetype}) starting interaction for tutor message.")
         with get_openai_callback() as cb:
             # 1. Beam Search Drafting
@@ -346,21 +380,21 @@ class EpistemicSimulatedStudent:
                 d_data = self._generate_draft(chat_history, tutor_message)
                 drafts_data.append(d_data)
                 drafts_texts.append(d_data["respuesta"])
-                
+
             # 2. Judge Selection
             logger.debug("Judging drafts...")
             judge_data = self._judge_drafts(drafts_texts, tutor_message)
             best_draft_text = judge_data["selected_draft"]
-            
+
             # 3. Refinement
             logger.debug("Refining selected draft...")
             refine_data = self._refine_response(best_draft_text, tutor_message)
             final_response = refine_data["refined_text"]
-            
+
             # 4. Learning
             logger.debug("Executing epistemic learning step...")
             learning_data = self._learning_step(tutor_message, final_response)
-            
+
             total_cost = calculate_cost(get_model_name("gpt-5.4-mini"), cb)
 
         # Apply Semantic Density Throttle
@@ -375,11 +409,11 @@ class EpistemicSimulatedStudent:
             else:
                 self.unlocked_kg_nodes[concept] = {
                     "confidence": 1.0 * gamma_l,
-                    "last_turn": self.current_turn
+                    "last_turn": self.current_turn,
                 }
-            
+
         logger.info(f"Interaction complete. Learned concepts: {learning_data['concepts']}")
-        
+
         return {
             "response": final_response,
             "draft": best_draft_text,
@@ -391,10 +425,10 @@ class EpistemicSimulatedStudent:
                 "drafts": drafts_data,
                 "judge": judge_data,
                 "refiner": refine_data,
-                "learning": learning_data
-            }
+                "learning": learning_data,
+            },
         }
-        
+
     @traceable(run_type="chain", name="ESS_Take_Exam")
     def take_exam(self, question: str, provide_history_context: bool = False, chat_history: str = ""):
         """
@@ -407,12 +441,12 @@ class EpistemicSimulatedStudent:
         context_block = ""
         if provide_history_context:
             self._apply_forgetting_curve()  # Dynamically calculate Ebbinghaus strength just before exam
-            kg_context = self._get_kg_context()
-            
+            kg_context = self._get_kg_context()  # noqa: F841
+
             # Epistemic Context Filtering (Step 6 of plan)
             active_kg = [c for c, d in self.unlocked_kg_nodes.items() if d.get("confidence", 0) >= 0.5]
             filtered_kg_context = ", ".join(active_kg) if active_kg else "Ninguno."
-            
+
             context_block = f"""
 <contexto_examen>
 Puedes usar lo que aprendiste en tu sesión de tutoría.
@@ -429,17 +463,16 @@ ESTRICTA IGNORANCIA SIMULADA: No sabes nada sobre la historia formal.
 Responde usando solo tu intuición básica, y es muy probable que te equivoques. No inventes datos complejos.
 </contexto_examen>
             """
-            
+
         exam_def = get_prompt("student_exam")
-        prompt = exam_def.human_message_template.format(
-            context_block=context_block,
-            question=question
+        prompt = exam_def.human_message_template.format(context_block=context_block, question=question)
+
+        response = self.draft_llm.invoke(
+            [
+                SystemMessage(content=get_student_archetype_system_message(self.archetype)),
+                HumanMessage(content=prompt),
+            ]
         )
-        
-        response = self.draft_llm.invoke([
-            SystemMessage(content=get_student_archetype_system_message(self.archetype)),
-            HumanMessage(content=prompt)
-        ])
-        
+
         refined = self._refine_response(response.respuesta, "EXAMEN")
         return refined["refined_text"]

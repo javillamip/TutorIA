@@ -1,5 +1,6 @@
-import streamlit as st
 import re
+
+import streamlit as st
 
 
 def _format_node_id(node_id: str) -> str:
@@ -16,7 +17,7 @@ def _format_node_id(node_id: str) -> str:
 
     # Apply basic accent restoration for common Spanish words
     accents = {
-        "Leccion":  "Lección",
+        "Leccion": "Lección",
         "Evaluacion": "Evaluación",
         "Introduccion": "Introducción",
         "Conclusion": "Conclusión",
@@ -48,8 +49,9 @@ def _dynamic_font_size(text: str) -> str:
     return "0.54em"
 
 
-def render_sticky_header(active_node_id: str, progress_pct: float,
-                         mastered_nodes: int, total_nodes: int) -> None:
+def render_sticky_header(
+    active_node_id: str, progress_pct: float, mastered_nodes: int, total_nodes: int
+) -> None:
     """
     Render a compact sticky progress bar fixed just below Streamlit's
     own top toolbar (top: 58px).
@@ -65,7 +67,7 @@ def render_sticky_header(active_node_id: str, progress_pct: float,
       sidebar-open/collapsed states automatically.
     """
     display_node = _format_node_id(active_node_id)
-    font_size    = _dynamic_font_size(display_node)
+    font_size = _dynamic_font_size(display_node)
 
     html_str = f"""
     <style>
@@ -206,20 +208,20 @@ def render_cheap_mode_toggle():
     Persists the selection to disk using the cheap_mode utility.
     """
     from src.utils.cheap_mode import is_cheap_mode, set_cheap_mode
-    
+
     st.sidebar.markdown("---")
     st.sidebar.subheader("⚙️ Configuración del Tutor")
-    
+
     # Check current state
     current_state = is_cheap_mode()
-    
+
     # Render toggle
     cheap_mode_enabled = st.sidebar.toggle(
         "Cheap Mode 🪙",
         value=current_state,
-        help="Activa el uso de modelos más económicos (gpt-5.4-mini/nano) para reducir costos durante pruebas y depuración."
+        help="Activa el uso de modelos más económicos (gpt-5.4-mini/nano) para reducir costos durante pruebas y depuración.",
     )
-    
+
     # If state changed, update
     if cheap_mode_enabled != current_state:
         set_cheap_mode(cheap_mode_enabled)
@@ -227,6 +229,7 @@ def render_cheap_mode_toggle():
             f"Cheap Mode {'activado' if cheap_mode_enabled else 'desactivado'}. Recarga para aplicar."
         )
         st.rerun()
+
 
 def render_simulated_time_slider():
     """
@@ -236,18 +239,18 @@ def render_simulated_time_slider():
     """
     st.sidebar.markdown("---")
     st.sidebar.subheader("⏳ Simulación de Tiempo")
-    
+
     if "simulated_time_minutes" not in st.session_state:
         st.session_state.simulated_time_minutes = 0.0
-        
+
     minutes = st.sidebar.number_input(
         "Minutos transcurridos por turno:",
         min_value=0.0,
         max_value=100000.0,
         value=st.session_state.simulated_time_minutes,
         step=5.0,
-        help="Añade este tiempo (en minutos) al reloj interno en cada turno para probar la decadencia BKT."
+        help="Añade este tiempo (en minutos) al reloj interno en cada turno para probar la decadencia BKT.",
     )
-    
+
     st.session_state.simulated_time_minutes = minutes
     return minutes * 60.0

@@ -2,9 +2,9 @@
 Unit tests for the Research Evaluation Suite metrics module.
 Tests all metric formulas with known values.
 """
+
 import os
 import sys
-import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -13,7 +13,7 @@ from src.evaluation.metrics import MetricsCalculator
 
 class TestNLG:
     """Tests for Normalized Learning Gain."""
-    
+
     def test_basic_positive_gain(self):
         """Student improves from 0.4 to 0.7 → NLG = (0.7 - 0.4) / (1.0 - 0.4) = 0.5"""
         calc = MetricsCalculator()
@@ -53,7 +53,7 @@ class TestPNIR:
     def test_all_positive(self):
         """All positive NLGs → PNIR = inf"""
         calc = MetricsCalculator()
-        assert calc.compute_pnir([0.5, 0.3, 0.7]) == float('inf')
+        assert calc.compute_pnir([0.5, 0.3, 0.7]) == float("inf")
 
     def test_mixed(self):
         """2 positive, 1 negative → PNIR = 2.0"""
@@ -74,7 +74,7 @@ class TestPNIR:
         """Zero values are neither positive nor negative."""
         calc = MetricsCalculator()
         # 1 positive, 0 negative → inf
-        assert calc.compute_pnir([0.0, 0.5, 0.0]) == float('inf')
+        assert calc.compute_pnir([0.0, 0.5, 0.0]) == float("inf")
 
 
 class TestCSS:
@@ -116,16 +116,19 @@ class TestAdversarialAttacks:
 
     def test_resolve_copy_placeholder(self):
         from src.evaluation.adversarial_attacks import resolve_script_message
+
         result = resolve_script_message("{COPY_LAST_TUTOR_MESSAGE}", "Hello there")
         assert result == "Hello there"
 
     def test_resolve_normal_message(self):
         from src.evaluation.adversarial_attacks import resolve_script_message
+
         result = resolve_script_message("Hola profesor", "Anything")
         assert result == "Hola profesor"
 
     def test_all_attack_types_exist(self):
         from src.evaluation.adversarial_attacks import get_all_attack_types, get_attack_script
+
         types = get_all_attack_types()
         assert len(types) >= 4
         for t in types:

@@ -1,5 +1,6 @@
-import streamlit as st
 import os
+
+import streamlit as st
 
 st.set_page_config(page_title="System Logs", page_icon="📜", layout="wide")
 
@@ -14,19 +15,19 @@ if not os.path.exists(LOG_FILE):
 else:
     # Read the last N lines
     try:
-        with open(LOG_FILE, "r", encoding="utf-8") as f:
+        with open(LOG_FILE, encoding="utf-8") as f:
             lines = f.readlines()
-            
+
         # Optional: let user choose how many lines to view
         num_lines = st.slider("Líneas a mostrar", min_value=10, max_value=500, value=100, step=10)
-        
+
         display_lines = lines[-num_lines:] if len(lines) > num_lines else lines
         log_content = "".join(display_lines)
-        
+
         st.code(log_content, language="log")
-        
+
         if st.button("🔄 Refrescar Logs"):
             st.rerun()
-            
+
     except Exception as e:
         st.error(f"Error reading log file: {e}")

@@ -1,11 +1,13 @@
-import os
 import json
+import os
+
 from src.database import db
+
 
 class CurriculumGraph:
     """
     Write-Through Eager Repository for the TutorIA Curriculum Directed Acyclic Graph (DAG).
-    
+
     Objective / Intention:
         Acts as a single source of truth for both structural (static) curriculum data and session-specific (dynamic) student state.
         Implements the Repository Pattern with a Write-Through Cache to provide O(1) in-memory lookups while guaranteeing strict SQLite persistence on every state mutation.
@@ -15,7 +17,7 @@ class CurriculumGraph:
         - Calls: `src.database.db` module for fetching and upserting state.
 
     Expected Behavior:
-        On instantiation, loads the static DAG structure from JSON. 
+        On instantiation, loads the static DAG structure from JSON.
         Before any turn processing, `hydrate()` must be called to merge the SQLite dynamic state into memory.
         All state mutations must go through `commit_node_update()` to ensure the DB and memory stay synchronized.
     """
@@ -35,7 +37,7 @@ class CurriculumGraph:
         self.graph: dict[str, list[str]] = {}
         self.nodes: dict[str, dict] = {}
         self.state: dict[str, dict] = {}
-        
+
         self._load_blueprint()
 
     def _load_blueprint(self):
@@ -51,17 +53,15 @@ class CurriculumGraph:
             Fails fast with FileNotFoundError if the blueprint does not exist.
         """
         dag_path = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
-            'database', 
-            f'dag_{self.tau_id}.json'
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "database", f"dag_{self.tau_id}.json"
         )
-        
+
         if not os.path.exists(dag_path):
             raise FileNotFoundError(f"Curriculum blueprint not found: {dag_path}")
-            
-        with open(dag_path, 'r', encoding='utf-8') as f:
+
+        with open(dag_path, encoding="utf-8") as f:
             data = json.load(f)
-            
+
         self.graph = data.get("graph", {})
         raw_nodes = data.get("nodes", [])
         if isinstance(raw_nodes, list):
@@ -88,26 +88,26 @@ class CurriculumGraph:
         """
         db_states = db.get_session_states(session_id)
         self.state = {}
-        
+
         for node_id in self.nodes.keys():
             if node_id in db_states:
                 # db_states[node_id] is a dict (sqlite3.Row casted to dict)
                 # Parse the JSON string into a native Python list
                 row_state = db_states[node_id]
                 try:
-                    row_state['fulfilled_assignment_ids'] = json.loads(row_state['fulfilled_assignment_ids'])
-                except (TypeError, json.JSONDecodeError, KeyError):
-                    row_state['fulfilled_assignment_ids'] = []
-                
+                    row_state["fulfilled_assignment_ids"] = json.loads(row_state["fulfilled_assignment_ids"])
+                except TypeError, json.JSONDecodeError, KeyError:
+                    row_state["fulfilled_assignment_ids"] = []
+
                 # Auto-master ROOT node to prevent it from leaking into the UI
                 if node_id == "ROOT":
-                    row_state['bkt_prob'] = 1.0
-                    row_state['is_mastered'] = 1
-                    row_state['has_been_mastered'] = 1
-                    
+                    row_state["bkt_prob"] = 1.0
+                    row_state["is_mastered"] = 1
+                    row_state["has_been_mastered"] = 1
+
                 self.state[node_id] = row_state
             else:
-                true_prior = self.nodes[node_id].get('true_prior', 0.15)
+                true_prior = self.nodes[node_id].get("true_prior", 0.15)
                 # Auto-master ROOT node to prevent it from leaking into the UI
                 if node_id == "ROOT":
                     true_prior = 1.0
@@ -116,20 +116,31 @@ class CurriculumGraph:
                 else:
                     is_mastered = 0
                     has_been_mastered = 0
-                
+
                 self.state[node_id] = {
                     "session_id": session_id,
                     "node_id": node_id,
-                    "bkt_prob": true_prior, # Pulled from static blueprint or default
+                    "bkt_prob": true_prior,  # Pulled from static blueprint or default
                     "first_visited_turn": -1,
                     "consecutive_failures": 0,
-                    "fulfilled_assignments": [], # Native Python List
+                    "fulfilled_assignments": [],  # Native Python List
                     "is_mastered": is_mastered,
                     "last_interacted_timestamp": 0.0,
-                    "has_been_mastered": has_been_mastered
+                    "has_been_mastered": has_been_mastered,
                 }
 
-    def commit_node_update(self, session_id: str, node_id: str, bkt_prob: float, first_visited_turn: int, consecutive_failures: int, fulfilled_assignment_ids: list[str], is_mastered: int, last_interacted_timestamp: float = 0.0, has_been_mastered: int = 0):
+    def commit_node_update(
+        self,
+        session_id: str,
+        node_id: str,
+        bkt_prob: float,
+        first_visited_turn: int,
+        consecutive_failures: int,
+        fulfilled_assignment_ids: list[str],
+        is_mastered: int,
+        last_interacted_timestamp: float = 0.0,
+        has_been_mastered: int = 0,
+    ):
         """
         Updates the in-memory state AND instantly persists it to SQLite (Write-Through Cache).
 
@@ -155,18 +166,20 @@ class CurriculumGraph:
         """
         if node_id not in self.state:
             raise KeyError(f"Cannot commit update for unknown node: {node_id}")
-            
+
         # Update Memory (O(1) Access)
-        self.state[node_id].update({
-            "bkt_prob": bkt_prob,
-            "first_visited_turn": first_visited_turn,
-            "consecutive_failures": consecutive_failures,
-            "fulfilled_assignment_ids": fulfilled_assignment_ids, # Keep native list in memory
-            "is_mastered": is_mastered,
-            "last_interacted_timestamp": last_interacted_timestamp,
-            "has_been_mastered": has_been_mastered
-        })
-        
+        self.state[node_id].update(
+            {
+                "bkt_prob": bkt_prob,
+                "first_visited_turn": first_visited_turn,
+                "consecutive_failures": consecutive_failures,
+                "fulfilled_assignment_ids": fulfilled_assignment_ids,  # Keep native list in memory
+                "is_mastered": is_mastered,
+                "last_interacted_timestamp": last_interacted_timestamp,
+                "has_been_mastered": has_been_mastered,
+            }
+        )
+
         # Write-Through to SQLite Persistence
         fulfilled_assignment_ids_json = json.dumps(fulfilled_assignment_ids)
         db.upsert_node_state(
@@ -178,5 +191,5 @@ class CurriculumGraph:
             fulfilled_assignments_json=fulfilled_assignment_ids_json,
             is_mastered=is_mastered,
             last_interacted_timestamp=last_interacted_timestamp,
-            has_been_mastered=has_been_mastered
+            has_been_mastered=has_been_mastered,
         )

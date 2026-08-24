@@ -8,22 +8,21 @@ Tests cover:
   - render_sticky_header: correct HTML output, wrapping CSS, compact bar width,
     font size injected, and top: 58px positioning.
 """
-import pytest
-import sys
+
 import os
+import sys
 
 # Ensure project root on path for direct import
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from src.ui.components import _format_node_id, _dynamic_font_size, render_sticky_header
-
+from src.ui.components import _dynamic_font_size, _format_node_id, render_sticky_header  # noqa: E402
 
 # ── _format_node_id ───────────────────────────────────────────────────────────
 
-class TestFormatNodeId:
 
+class TestFormatNodeId:
     def test_underscores_replaced_with_spaces(self):
         result = _format_node_id("Contexto_Leccion_05_027")
         assert "_" not in result, f"Underscores must be replaced, got: {result!r}"
@@ -63,10 +62,10 @@ class TestFormatNodeId:
 
 # ── _dynamic_font_size ────────────────────────────────────────────────────────
 
-class TestDynamicFontSize:
 
+class TestDynamicFontSize:
     def test_short_label_gets_largest_font(self):
-        size = _dynamic_font_size("Contexto")        # 8 chars
+        size = _dynamic_font_size("Contexto")  # 8 chars
         assert size == "0.82em"
 
     def test_medium_label_gets_medium_font(self):
@@ -102,6 +101,7 @@ class TestDynamicFontSize:
 
 # ── render_sticky_header HTML output ─────────────────────────────────────────
 
+
 class TestRenderStickyHeaderHTML:
     """
     Calls render_sticky_header in a headless context (mocking st.markdown)
@@ -110,7 +110,8 @@ class TestRenderStickyHeaderHTML:
 
     def _capture_html(self, node_id, pct=0.0, mastered=0, total=10):
         """Run render_sticky_header and capture the injected HTML."""
-        from unittest.mock import patch, MagicMock
+        from unittest.mock import patch
+
         captured = {}
         with patch("src.ui.components.st") as mock_st:
             render_sticky_header(node_id, pct, mastered, total)
@@ -148,8 +149,8 @@ class TestRenderStickyHeaderHTML:
 
     def test_dynamic_font_size_injected(self):
         """Long node ID must produce a smaller font-size than a short one."""
-        html_short = self._capture_html("n1")            # very short → 0.82em
-        html_long  = self._capture_html("A" * 55)        # very long  → 0.54em
+        html_short = self._capture_html("n1")  # very short → 0.82em
+        html_long = self._capture_html("A" * 55)  # very long  → 0.54em
         assert "0.82em" in html_short
         assert "0.54em" in html_long
 
@@ -171,6 +172,7 @@ class TestRenderCheapModeToggle:
 
     def test_sidebar_calls_toggle_and_subheader(self):
         from unittest.mock import patch
+
         from src.ui.components import render_cheap_mode_toggle
 
         with patch("src.ui.components.st") as mock_st:

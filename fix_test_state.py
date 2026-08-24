@@ -2,7 +2,7 @@ import os
 
 f = "tests/test_e2e_review_flow.py"
 if os.path.exists(f):
-    with open(f, "r") as file:
+    with open(f) as file:
         content = file.read()
 
     # Add orch.graph.state for past_node_id

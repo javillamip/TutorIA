@@ -1,20 +1,46 @@
 # TutorIA Development Checklist
 
-**MANDATORY**: ALWAYS go through this checklist before considering a feature "finished" and committing code.
+**MANDATORY**: go through this checklist before considering any change "finished." `/work-on`
+walks this automatically for Jira-tracked work; use it directly for anything else.
 
-## 1. Testing Rigor
-- [ ] **Run Unit Tests**: Execute `make test` locally. Ensure ALL tests pass with an `Exit code 0`.
-- [ ] **Update Tests**: If you modified core logic (e.g., changing LLM orchestrators, modifying Pydantic schemas, or adding new models like `judge_llm`), you **MUST** update the corresponding tests in the `tests/` directory.
-- [ ] **Add New Tests**: If you added a new feature or edge-case handling, write a new unit test for it.
+## 1. Understand & Reproduce
+- [ ] **Read the ticket in full** before touching code, if one exists.
+- [ ] **Reproduce it first**: if it's a bug report with repro steps, confirm you can actually
+      reproduce the reported behavior before changing anything. If it's a feature/task, make sure
+      the acceptance criteria are concrete enough to implement against.
 
-## 2. Simulations & Audits (If changing Prompts or LLM Logic)
-- [ ] **Actionability Audit**: Run `python src/simulation/audits/test_actionability.py` to ensure the tutor isn't getting stuck in infinite Socratic loops or generating "Conversation Stoppers".
-- [ ] **Long Horizon Audit**: Run `python src/simulation/audits/test_long_horizon.py` to verify epistemic consistency over multiple turns and prevent knowledge leakage.
+## 2. Implement
+- [ ] **Fix or build only what's reported.** No unrelated refactors, renames, or drive-by cleanup
+      in the same change - open a separate issue for those instead.
 
-## 3. Versioning & Documentation
-- [ ] **Bump Version**: Update `TUTOR_VERSION` in `src/agents/orchestrator.py`.
-- [ ] **Update Docs**: Increment the system version in `docs/versions/v1.0.0_current_state.md` and log a brief summary of the changes.
+## 3. Test
+- [ ] **Lint**: `make lint` passes clean.
+- [ ] **Unit tests**: `make test-unit` passes. If you modified core logic (LLM orchestrators,
+      Pydantic schemas, new models like `judge_llm`), update the corresponding tests in `tests/`.
+      If you added new behavior or edge-case handling, add a new test for it.
+- [ ] **Conversation smoke test**: if the change touches the evaluator, BKT, MDP router,
+      generator, or `src/prompts/registry.py`, run `make test-smoke` (real API calls, cheap mode,
+      a few scripted turns - catches integration-level regressions unit tests can't).
+- [ ] **Audits** (if changing prompts or LLM logic):
+      - `python src/simulation/audits/test_actionability.py` - tutor isn't stuck in infinite
+        Socratic loops or generating "Conversation Stoppers."
+      - `python src/simulation/audits/test_long_horizon.py` - epistemic consistency over multiple
+        turns, no knowledge leakage.
 
-## 4. Final Review
-- [ ] **Cost Check**: Verify that your new features are properly logging and calculating their token costs (especially if using fallback or multiple LLM calls).
-- [ ] **No Hardcoded Data**: Ensure there are no leftover hardcoded `session_id`s or mock data in production code.
+## 4. Review
+- [ ] **`/code-review`** on the diff before opening a PR.
+- [ ] **`/security-review`** too, if the change touches anything secret- or auth-adjacent.
+
+## 5. Versioning & Documentation
+- [ ] **Bump Version**: update `TUTOR_VERSION` in `src/agents/orchestrator.py`.
+- [ ] **Update Docs**: log a brief summary of the change in `docs/versions/`.
+
+## 6. Final Checks
+- [ ] **Cost Check**: new features log/calculate their token cost correctly (especially with
+      fallback or multiple LLM calls).
+- [ ] **No Hardcoded Data**: no leftover hardcoded `session_id`s or mock data in production code.
+
+## 7. Ship
+- [ ] **PR** referencing the Jira key (if any), opened via `gh pr create`.
+- [ ] **CI green** (`make lint` + `make test-unit`, run automatically on push/PR).
+- [ ] **Jira transitioned** to reflect status, if the work is ticket-tracked.

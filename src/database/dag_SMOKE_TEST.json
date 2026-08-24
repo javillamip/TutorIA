@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "tau_id": "SMOKE_TEST",
+    "version": "1.0",
+    "extraction_cost": 0.0
+  },
+  "graph": {
+    "ROOT": ["TEST_CONCEPTO_BASICO"],
+    "TEST_CONCEPTO_BASICO": []
+  },
+  "nodes": {
+    "ROOT": {
+      "summary": "Punto de inicio del currículo.",
+      "deep_explanation": "Nodo artificial para conectar el DAG.",
+      "local_context": "Inicio",
+      "worked_examples": "",
+      "prereqs": [],
+      "assignments": [],
+      "previous_nodes_context": "",
+      "next_nodes_context": ""
+    },
+    "TEST_CONCEPTO_BASICO": {
+      "summary": "Concepto sintético de prueba: la fundación de la ciudad ficticia de Puerto Ficticio.",
+      "deep_explanation": "Este es un nodo de prueba sintético, sin relación con contenido histórico real, usado únicamente para verificar el pipeline conversacional del tutor de extremo a extremo (evaluador, BKT, MDP, generador) de forma rápida y barata.",
+      "local_context": "Puerto Ficticio es una ciudad inventada para pruebas. Fue fundada en el año 1000 (ficticio) por un grupo de comerciantes de prueba, y su actividad principal era el comercio de bienes ficticios entre otras ciudades inventadas.",
+      "worked_examples": "Ejemplo: si alguien pregunta quién fundó Puerto Ficticio, la respuesta correcta es 'un grupo de comerciantes de prueba'.",
+      "prereqs": [],
+      "assignments": [],
+      "previous_nodes_context": "",
+      "next_nodes_context": ""
+    }
+  }
+}

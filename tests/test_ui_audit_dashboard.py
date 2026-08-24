@@ -7,24 +7,22 @@ importlib.util.spec_from_file_location to load the module manually and then
 patch.object() against the loaded module's function references. AppTest
 receives the file path directly, so it also works.
 """
+
 import importlib
 import importlib.util
 import os
 import sqlite3
-import sys
-from unittest.mock import patch, MagicMock
-import pytest
-from streamlit.testing.v1 import AppTest
+from unittest.mock import MagicMock, patch
 
+from streamlit.testing.v1 import AppTest
 
 # ---------------------------------------------------------------------------
 # Load the dashboard module so we can patch.object its functions
 # ---------------------------------------------------------------------------
 
-_DASHBOARD_PATH = os.path.join(
-    os.path.dirname(__file__), "..", "src", "ui", "pages", "1_Audit_Dashboard.py"
-)
+_DASHBOARD_PATH = os.path.join(os.path.dirname(__file__), "..", "src", "ui", "pages", "1_Audit_Dashboard.py")
 _DASHBOARD_PATH = os.path.abspath(_DASHBOARD_PATH)
+
 
 def _load_dashboard_module():
     spec = importlib.util.spec_from_file_location("_audit_dashboard", _DASHBOARD_PATH)
@@ -36,6 +34,7 @@ def _load_dashboard_module():
 # ---------------------------------------------------------------------------
 # Helpers: sqlite3.Row-like mocks
 # ---------------------------------------------------------------------------
+
 
 def _sqlite_row(keys: list, values: list):
     """Create a real sqlite3.Row using an in-memory DB so it quacks correctly."""
@@ -56,17 +55,35 @@ MOCK_SESSION_INFO = _sqlite_row(
 )
 
 MOCK_CHAT_ROW = _sqlite_row(
-    ["id", "session_id", "student_id", "role", "content", "metadata",
-     "timestamp", "agent_version", "sim_type", "total_cost"],
-    ["1", "sim_test_session_abc123", "sim_Fact-Collector", "tutor",
-     "¡Hola! Bienvenido a la sesión.", '{"mdp_action": "GREETING"}',
-     "2026-05-16T01:00:01", "v2.5.2", "Fact-Collector", "0.005"],
+    [
+        "id",
+        "session_id",
+        "student_id",
+        "role",
+        "content",
+        "metadata",
+        "timestamp",
+        "agent_version",
+        "sim_type",
+        "total_cost",
+    ],
+    [
+        "1",
+        "sim_test_session_abc123",
+        "sim_Fact-Collector",
+        "tutor",
+        "¡Hola! Bienvenido a la sesión.",
+        '{"mdp_action": "GREETING"}',
+        "2026-05-16T01:00:01",
+        "v2.5.2",
+        "Fact-Collector",
+        "0.005",
+    ],
 )
 
 MOCK_NODE_REPORT = _sqlite_row(
     ["node_id", "report_content", "timestamp", "total_cost"],
-    ["n1", "## Reporte del Nodo n1\nEl estudiante dominó el concepto.",
-     "2026-05-16T01:05:00", "0.002"],
+    ["n1", "## Reporte del Nodo n1\nEl estudiante dominó el concepto.", "2026-05-16T01:05:00", "0.002"],
 )
 
 
@@ -76,8 +93,10 @@ MOCK_NODE_REPORT = _sqlite_row(
 # functions (get_sessions, get_chat_history, etc.) return our mock data.
 # ---------------------------------------------------------------------------
 
+
 def _mock_connect_factory(sessions, session_info, chat_rows, node_reports):
     """Return a sqlite3.connect replacement that feeds deterministic data."""
+
     def _connect(path):
         conn_mock = MagicMock()
         cursor_mock = MagicMock()
@@ -111,8 +130,8 @@ def _mock_connect_factory(sessions, session_info, chat_rows, node_reports):
 # Tests
 # ---------------------------------------------------------------------------
 
-class TestAuditDashboardRendering:
 
+class TestAuditDashboardRendering:
     def test_dashboard_warns_when_no_sessions(self):
         """When DB has no sessions, a warning must be shown."""
         with patch("sqlite3.connect", side_effect=_mock_connect_factory([], None, [], [])):
@@ -120,15 +139,14 @@ class TestAuditDashboardRendering:
 
         assert not at.exception
         warning_text = " ".join(w.value for w in at.warning)
-        assert "No hay sesiones" in warning_text, (
-            "Expected empty-state warning when DB has no sessions"
-        )
+        assert "No hay sesiones" in warning_text, "Expected empty-state warning when DB has no sessions"
 
     def test_dashboard_shows_session_selector_when_sessions_exist(self):
         """When sessions exist, the sidebar selectbox must be rendered."""
-        with patch("sqlite3.connect", side_effect=_mock_connect_factory(
-            [MOCK_SESSION], MOCK_SESSION_INFO, [MOCK_CHAT_ROW], []
-        )):
+        with patch(
+            "sqlite3.connect",
+            side_effect=_mock_connect_factory([MOCK_SESSION], MOCK_SESSION_INFO, [MOCK_CHAT_ROW], []),
+        ):
             at = AppTest.from_file("src/ui/pages/1_Audit_Dashboard.py").run()
 
         assert not at.exception
@@ -136,9 +154,10 @@ class TestAuditDashboardRendering:
 
     def test_dashboard_renders_session_metadata(self):
         """Student ID, TAU ID, and tutor version must appear in rendered markdown."""
-        with patch("sqlite3.connect", side_effect=_mock_connect_factory(
-            [MOCK_SESSION], MOCK_SESSION_INFO, [MOCK_CHAT_ROW], []
-        )):
+        with patch(
+            "sqlite3.connect",
+            side_effect=_mock_connect_factory([MOCK_SESSION], MOCK_SESSION_INFO, [MOCK_CHAT_ROW], []),
+        ):
             at = AppTest.from_file("src/ui/pages/1_Audit_Dashboard.py").run()
 
         assert not at.exception
@@ -149,9 +168,10 @@ class TestAuditDashboardRendering:
 
     def test_dashboard_renders_cost_summary(self):
         """Total session cost must be computed and shown."""
-        with patch("sqlite3.connect", side_effect=_mock_connect_factory(
-            [MOCK_SESSION], MOCK_SESSION_INFO, [MOCK_CHAT_ROW], []
-        )):
+        with patch(
+            "sqlite3.connect",
+            side_effect=_mock_connect_factory([MOCK_SESSION], MOCK_SESSION_INFO, [MOCK_CHAT_ROW], []),
+        ):
             at = AppTest.from_file("src/ui/pages/1_Audit_Dashboard.py").run()
 
         assert not at.exception
@@ -161,9 +181,10 @@ class TestAuditDashboardRendering:
 
     def test_dashboard_renders_chat_messages(self):
         """Tutor message content must appear in chat_message elements."""
-        with patch("sqlite3.connect", side_effect=_mock_connect_factory(
-            [MOCK_SESSION], MOCK_SESSION_INFO, [MOCK_CHAT_ROW], []
-        )):
+        with patch(
+            "sqlite3.connect",
+            side_effect=_mock_connect_factory([MOCK_SESSION], MOCK_SESSION_INFO, [MOCK_CHAT_ROW], []),
+        ):
             at = AppTest.from_file("src/ui/pages/1_Audit_Dashboard.py").run()
 
         assert not at.exception
@@ -172,9 +193,12 @@ class TestAuditDashboardRendering:
 
     def test_dashboard_renders_node_reports_tab(self):
         """When node reports exist, expanders must be rendered on the reports tab."""
-        with patch("sqlite3.connect", side_effect=_mock_connect_factory(
-            [MOCK_SESSION], MOCK_SESSION_INFO, [MOCK_CHAT_ROW], [MOCK_NODE_REPORT]
-        )):
+        with patch(
+            "sqlite3.connect",
+            side_effect=_mock_connect_factory(
+                [MOCK_SESSION], MOCK_SESSION_INFO, [MOCK_CHAT_ROW], [MOCK_NODE_REPORT]
+            ),
+        ):
             at = AppTest.from_file("src/ui/pages/1_Audit_Dashboard.py").run()
 
         assert not at.exception

@@ -4,17 +4,19 @@ Baseline implementations for research comparison against TutorIA v2.6.2.
 Baseline 1 (Control): Static Reading — no tutor interaction.
 Baseline 2 (Naive LLM): Simple LLM tutor without BKT/DAG/CB-RAG.
 """
+
 import os
 import sys
+
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
-from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_community.callbacks.manager import get_openai_callback
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from src.database import db
-from src.utils.pricing import calculate_cost
 from src.utils.logger import get_logger
+from src.utils.pricing import calculate_cost
 
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
@@ -34,9 +36,9 @@ class StaticReadingBaseline:
     def get_full_curriculum_text(self) -> str:
         """Fetch the full curriculum text."""
         tau = db.get_tau(self.tau_id)
-        if not tau or not tau.get('content'):
+        if not tau or not tau.get("content"):
             return ""
-        return tau['content']
+        return tau["content"]
 
     def run_session(self, session_id: str) -> dict:
         """
@@ -44,18 +46,32 @@ class StaticReadingBaseline:
         The ESS will read this and take the exam.
         """
         text = self.get_full_curriculum_text()
-        logger.info(f"StaticReadingBaseline: Delivering {len(text)} chars of curriculum for TAU {self.tau_id}")
-        
+        logger.info(
+            f"StaticReadingBaseline: Delivering {len(text)} chars of curriculum for TAU {self.tau_id}"
+        )
+
         # Save to chat_history for audit trail
         conn = db.get_connection()
         c = conn.cursor()
-        c.execute('''
+        c.execute(
+            """
             INSERT INTO chat_history (session_id, student_id, tau_id, role, content, agent_version, sim_type, total_cost)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (session_id, 'baseline_static', self.tau_id, 'tutor', text, 'static_reading_v1', 'static_reading', 0.0))
+        """,
+            (
+                session_id,
+                "baseline_static",
+                self.tau_id,
+                "tutor",
+                text,
+                "static_reading_v1",
+                "static_reading",
+                0.0,
+            ),
+        )
         conn.commit()
         conn.close()
-        
+
         return {
             "tutor_response": text,
             "mastery_prob": 0.0,
@@ -72,8 +88,9 @@ def extract_pdf_text_for_tau(tau_id: str) -> str:
     and extracts all text page-by-page.
     """
     import fitz  # PyMuPDF
+
     pdf_dir = "/Users/josevillamizar/Documents/personal/universidad/PI3/TutorIA/Contenidos para la IA/HISTORIA 8º/PDF"
-    
+
     # 1. Search directly for {tau_id}.pdf
     pdf_path = os.path.join(pdf_dir, f"{tau_id}.pdf")
     if not os.path.exists(pdf_path):
@@ -87,7 +104,7 @@ def extract_pdf_text_for_tau(tau_id: str) -> str:
                     break
         if not found:
             raise FileNotFoundError(f"No PDF file found for tau_id {tau_id} in {pdf_dir}")
-            
+
     logger.info(f"Extracting raw text from PDF: {pdf_path}")
     doc = fitz.open(pdf_path)
     text = ""
@@ -120,17 +137,18 @@ Este es el contenido de estudio completo que debes enseñar:
     def __init__(self, tau_id: str):
         self.tau_id = tau_id
         from src.utils.cheap_mode import get_model_name
+
         self.llm = ChatOpenAI(model=get_model_name("gpt-5.4-mini"), temperature=0.4)
         self.history = []
         self.total_cost = 0.0
-        
+
         # Load the full text of the curriculum from the PDF file
         try:
             self.full_tau_text = extract_pdf_text_for_tau(tau_id)
         except Exception as e:
             logger.error(f"Error extracting PDF text for tau_id {tau_id}: {e}. Falling back to DB content.")
             tau = db.get_tau(tau_id)
-            self.full_tau_text = tau.get('content', '') if tau else ''
+            self.full_tau_text = tau.get("content", "") if tau else ""
 
     def process_message(self, student_message: str, session_id: str) -> dict:
         """
@@ -139,9 +157,7 @@ Este es el contenido de estudio completo que debes enseñar:
         """
         self.history.append(HumanMessage(content=student_message))
 
-        system_msg = SystemMessage(content=self.SYSTEM_PROMPT.format(
-            full_tau_text=self.full_tau_text
-        ))
+        system_msg = SystemMessage(content=self.SYSTEM_PROMPT.format(full_tau_text=self.full_tau_text))
 
         messages = [system_msg] + self.history[-10:]  # Keep last 10 messages for context
 
@@ -149,6 +165,7 @@ Este es el contenido de estudio completo que debes enseñar:
             with get_openai_callback() as cb:
                 response = self.llm.invoke(messages)
                 from src.utils.cheap_mode import get_model_name
+
                 turn_cost = calculate_cost(get_model_name("gpt-5.4-mini"), cb)
                 self.total_cost += turn_cost
         except Exception as e:
@@ -158,7 +175,7 @@ Este es el contenido de estudio completo que debes enseñar:
                 "mastery_prob": 0.0,
                 "mdp_action": "NAIVE_LLM",
                 "eval_correct": "N/A",
-                "total_cost": turn_cost if 'turn_cost' in dir() else 0.0,
+                "total_cost": turn_cost if "turn_cost" in dir() else 0.0,
             }
 
         tutor_msg = response.content
@@ -167,14 +184,38 @@ Este es el contenido de estudio completo que debes enseñar:
         # Save to chat_history for audit trail
         conn = db.get_connection()
         c = conn.cursor()
-        c.execute('''
+        c.execute(
+            """
             INSERT INTO chat_history (session_id, student_id, tau_id, role, content, agent_version, sim_type, total_cost)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (session_id, 'baseline_naive', self.tau_id, 'student', student_message, 'naive_llm_v1', 'naive_llm', 0.0))
-        c.execute('''
+        """,
+            (
+                session_id,
+                "baseline_naive",
+                self.tau_id,
+                "student",
+                student_message,
+                "naive_llm_v1",
+                "naive_llm",
+                0.0,
+            ),
+        )
+        c.execute(
+            """
             INSERT INTO chat_history (session_id, student_id, tau_id, role, content, agent_version, sim_type, total_cost)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (session_id, 'baseline_naive', self.tau_id, 'tutor', tutor_msg, 'naive_llm_v1', 'naive_llm', turn_cost))
+        """,
+            (
+                session_id,
+                "baseline_naive",
+                self.tau_id,
+                "tutor",
+                tutor_msg,
+                "naive_llm_v1",
+                "naive_llm",
+                turn_cost,
+            ),
+        )
         conn.commit()
         conn.close()
 
@@ -188,7 +229,7 @@ Este es el contenido de estudio completo que debes enseñar:
 
     def get_history_text(self, limit: int = 5) -> str:
         """Return formatted history for the ESS."""
-        recent = self.history[-limit * 2:]
+        recent = self.history[-limit * 2 :]
         lines = []
         for msg in recent:
             if isinstance(msg, HumanMessage):
@@ -222,6 +263,7 @@ Este es el contenido de estudio acotado y secuenciado que debes enseñar en este
     def __init__(self, tau_id: str):
         self.tau_id = tau_id
         from src.utils.cheap_mode import get_model_name
+
         self.llm = ChatOpenAI(model=get_model_name("gpt-5.4-mini"), temperature=0.4)
         self.history = []
         self.total_cost = 0.0
@@ -232,9 +274,7 @@ Este es el contenido de estudio acotado y secuenciado que debes enseñar en este
         """
         self.history.append(HumanMessage(content=student_message))
 
-        system_msg = SystemMessage(content=self.SYSTEM_PROMPT.format(
-            node_context=node_context
-        ))
+        system_msg = SystemMessage(content=self.SYSTEM_PROMPT.format(node_context=node_context))
 
         messages = [system_msg] + self.history[-10:]  # Keep last 10 messages for context
 
@@ -242,6 +282,7 @@ Este es el contenido de estudio acotado y secuenciado que debes enseñar en este
             with get_openai_callback() as cb:
                 response = self.llm.invoke(messages)
                 from src.utils.cheap_mode import get_model_name
+
                 turn_cost = calculate_cost(get_model_name("gpt-5.4-mini"), cb)
                 self.total_cost += turn_cost
         except Exception as e:
@@ -251,7 +292,7 @@ Este es el contenido de estudio acotado y secuenciado que debes enseñar en este
                 "mastery_prob": 0.0,
                 "mdp_action": "ABLATION_LLM",
                 "eval_correct": "N/A",
-                "total_cost": turn_cost if 'turn_cost' in dir() else 0.0,
+                "total_cost": turn_cost if "turn_cost" in dir() else 0.0,
             }
 
         tutor_msg = response.content
@@ -260,14 +301,38 @@ Este es el contenido de estudio acotado y secuenciado que debes enseñar en este
         # Save to chat_history for audit trail
         conn = db.get_connection()
         c = conn.cursor()
-        c.execute('''
+        c.execute(
+            """
             INSERT INTO chat_history (session_id, student_id, tau_id, role, content, agent_version, sim_type, total_cost)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (session_id, 'baseline_ablation', self.tau_id, 'student', student_message, 'ablation_llm_v1', 'ablation_llm', 0.0))
-        c.execute('''
+        """,
+            (
+                session_id,
+                "baseline_ablation",
+                self.tau_id,
+                "student",
+                student_message,
+                "ablation_llm_v1",
+                "ablation_llm",
+                0.0,
+            ),
+        )
+        c.execute(
+            """
             INSERT INTO chat_history (session_id, student_id, tau_id, role, content, agent_version, sim_type, total_cost)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (session_id, 'baseline_ablation', self.tau_id, 'tutor', tutor_msg, 'ablation_llm_v1', 'ablation_llm', turn_cost))
+        """,
+            (
+                session_id,
+                "baseline_ablation",
+                self.tau_id,
+                "tutor",
+                tutor_msg,
+                "ablation_llm_v1",
+                "ablation_llm",
+                turn_cost,
+            ),
+        )
         conn.commit()
         conn.close()
 
@@ -281,7 +346,7 @@ Este es el contenido de estudio acotado y secuenciado que debes enseñar en este
 
     def get_history_text(self, limit: int = 5) -> str:
         """Return formatted history for the ESS."""
-        recent = self.history[-limit * 2:]
+        recent = self.history[-limit * 2 :]
         lines = []
         for msg in recent:
             if isinstance(msg, HumanMessage):
@@ -289,4 +354,3 @@ Este es el contenido de estudio acotado y secuenciado que debes enseñar en este
             else:
                 lines.append(f"TUTOR: {msg.content}")
         return "\n".join(lines)
-

@@ -11,14 +11,15 @@ Note on form submission in AppTest (Streamlit 1.57):
   st.form_submit_button renders as a regular button in the element tree.
   Access it via at.button[0].click().
 """
-import pytest
-from unittest.mock import patch, MagicMock
-from streamlit.testing.v1 import AppTest
 
+from unittest.mock import MagicMock, patch
+
+from streamlit.testing.v1 import AppTest
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_mock_ess(response: str = "Respuesta del estudiante simulado."):
     mock_ess = MagicMock()
@@ -50,8 +51,8 @@ def _make_mock_orchestrator(action: str = "SOCRATIC_QUESTION"):
 # Tests
 # ---------------------------------------------------------------------------
 
-class TestRunSimulationsForm:
 
+class TestRunSimulationsForm:
     def test_simulations_page_loads(self):
         """The page must load without exceptions."""
         with (
@@ -147,7 +148,6 @@ class TestRunSimulationsForm:
 
 
 class TestRunSimulationsExecution:
-
     def test_simulation_onboarding_turn_shown_on_submit(self):
         """
         After submitting the form, the onboarding turn (Turno 0) and the
@@ -232,12 +232,12 @@ class TestRunSimulationsImports:
             at = AppTest.from_file("src/ui/pages/3_Run_Simulations.py").run()
 
         module_errors = [
-            e for e in at.exception
+            e
+            for e in at.exception
             if "No module named" in str(e.message) or "ModuleNotFoundError" in str(e.message)
         ]
         assert not module_errors, (
-            f"ModuleNotFoundError on page load — sys.path is incorrect: "
-            f"{[e.message for e in module_errors]}"
+            f"ModuleNotFoundError on page load — sys.path is incorrect: {[e.message for e in module_errors]}"
         )
 
     def test_project_root_on_sys_path(self):
@@ -245,8 +245,8 @@ class TestRunSimulationsImports:
         After the page executes its path setup, the project root (containing
         the `src/` package) must be present on sys.path.
         """
-        import sys
         import os
+        import sys
 
         page_file = os.path.abspath("src/ui/pages/3_Run_Simulations.py")
         expected_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(page_file))))

@@ -2,7 +2,7 @@ import os
 
 f = "src/models/mastery.py"
 if os.path.exists(f):
-    with open(f, "r") as file:
+    with open(f) as file:
         content = file.read()
 
     # Add prints inside apply_forgetting

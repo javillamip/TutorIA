@@ -1,5 +1,6 @@
 import math
 
+
 class MultiSkillBKT:
     """
     Implements a Multi-Skill Bayesian Knowledge Tracing (BKT) engine where every node in the DAG has its own mastery probability variable P(L_{t,i}).
@@ -17,6 +18,7 @@ class MultiSkillBKT:
         - Called by: Orchestrator `_node_evaluator` (for updates) and `_node_mdp_router` (for action selection).
         - Calls: None (pure computational model).
     """
+
     def __init__(self, p_prior=0.3, p_learn=0.15, p_guess=0.3, p_slip=0.1, forget_rate=8.36, p_relearn=0.35):
         """
         Initializes the MultiSkillBKT engine.
@@ -39,7 +41,7 @@ class MultiSkillBKT:
         self.p_prior = p_prior
         self.forget_rate = forget_rate
         self.p_relearn = p_relearn
-        
+
         # Dictionary tracking P(L_t) for each node ID
         self.mastery_states = {}
         # Tracks the last UNIX timestamp a node was interacted with
@@ -63,10 +65,19 @@ class MultiSkillBKT:
         if node_id not in self.mastery_states:
             self.mastery_states[node_id] = self.p_prior
             return self.mastery_states[node_id]
-            
+
         return self.mastery_states[node_id]
 
-    def update(self, node_id: str, observation, current_timestamp: float, is_review_mode: bool = False, misconception_severity: str = "Low", assistance_level: int = 0, is_bottom_out: bool = False):
+    def update(
+        self,
+        node_id: str,
+        observation,
+        current_timestamp: float,
+        is_review_mode: bool = False,
+        misconception_severity: str = "Low",
+        assistance_level: int = 0,
+        is_bottom_out: bool = False,
+    ):
         """
         Updates the latent mastery state based on an evaluation observation.
 
@@ -92,30 +103,30 @@ class MultiSkillBKT:
             - Incorrect observations result in P(T) = 0.0 (contingent transition).
         """
         if is_bottom_out and observation is True:
-            observation = "Neutral" # Scaffolded bypass
-            
+            observation = "Neutral"  # Scaffolded bypass
+
         if observation == "Neutral":
             # Completely halt Bayesian update and transition on Neutral/Scaffolded
             # Return exact prior to prevent penalizing the student for forgetting
             self.last_interacted_timestamp[node_id] = current_timestamp
             return self.mastery_states.get(node_id, self.p_prior)
-            
+
         current_p_l = self.get_mastery_prob(node_id)
-        
+
         # Contextual Scaffolding Safeguard: Suspend guess penalty for minor hints during review
         if is_review_mode and assistance_level <= 1:
             effective_p_g = self.p_g
         else:
             # Dynamically scale guess rate based on Assistance Model, capped at 0.4
             effective_p_g = min(self.p_g + (assistance_level * 0.033), 0.4)
-        
+
         # Dynamically compress slip rate for catastrophic failure
         effective_p_s_failure = max(self.p_s - (assistance_level * 0.03), 0.01)
-        
+
         # Ebbinghaus Cognitive Savings: Use higher transition rate if relearning
         is_relearning = self.historical_mastery_ledger.get(node_id, False) and current_p_l < 0.85
         p_t_obs = self.p_relearn if is_relearning else self.p_t
-            
+
         if observation is True:
             numerator = current_p_l * (1 - effective_p_s_failure)
             denominator = numerator + ((1 - current_p_l) * effective_p_g)
@@ -125,14 +136,14 @@ class MultiSkillBKT:
             numerator = current_p_l * effective_p_s_failure
             denominator = numerator + ((1 - current_p_l) * (1 - effective_p_g))
             p_l_given_obs = numerator / denominator if denominator > 0 else 0
-            p_t_obs = 0.0 # Contingent transition on failure (prevents inflation)
+            p_t_obs = 0.0  # Contingent transition on failure (prevents inflation)
 
         self.mastery_states[node_id] = p_l_given_obs + ((1 - p_l_given_obs) * p_t_obs)
         self.last_interacted_timestamp[node_id] = current_timestamp
-        
+
         if self.mastery_states[node_id] >= 0.85:
             self.historical_mastery_ledger[node_id] = True
-            
+
         return self.mastery_states[node_id]
 
     def apply_forgetting(self, active_node_id: str, current_timestamp: float):
@@ -149,7 +160,7 @@ class MultiSkillBKT:
         Mathematical Formulation:
             P(L_t) = max(P(L_{t_last}) * e^{-lambda * Delta_t}, P(L_0))
             Where Delta_t is expressed in days.
-            
+
         Expected Behavior:
             Iterates through all nodes in the timestamp ledger. Updates their P(L) in `self.mastery_states` applying the decay, floored at `p_prior`.
         """
@@ -173,6 +184,7 @@ class DAGMasteryMDPPolicy:
         - Called by: Orchestrator `_node_mdp_router`.
         - Calls: `MultiSkillBKT.check_decayed_concepts` to scan for spaced repetition opportunities.
     """
+
     def __init__(self, mastery_threshold=0.85, recovery_threshold=0.60):
         """
         Initializes the MDP Policy.
@@ -180,7 +192,7 @@ class DAGMasteryMDPPolicy:
         Args:
             mastery_threshold (float): The P(L) threshold required to trigger an 'ADVANCE' action (default 0.85).
             recovery_threshold (float): The P(L) threshold below which a node triggers a 'REVIEW_PAST_CONCEPT' action (default 0.60).
-            
+
         Expected Behavior:
             Initializes the strategy rotation counter for SOCRATIC_QUESTION and SCAFFOLDING_HINT to prevent pedagogical monotony.
         """
@@ -211,19 +223,26 @@ class DAGMasteryMDPPolicy:
         for node_id in bkt.last_interacted_timestamp.keys():
             if active_node_id and node_id == active_node_id:
                 continue
-            
+
             prob = bkt.get_mastery_prob(node_id)
             if prob < self.recovery_threshold:
                 decayed_nodes.append(node_id)
-                
+
         if not decayed_nodes:
             return None
-            
+
         # Sort by last_interacted_timestamp ASCENDING (oldest untouched concept first)
-        decayed_nodes.sort(key=lambda nid: bkt.last_interacted_timestamp.get(nid, float('inf')))
+        decayed_nodes.sort(key=lambda nid: bkt.last_interacted_timestamp.get(nid, float("inf")))
         return decayed_nodes[0]
 
-    def get_action(self, current_p_l: float, are_prereqs_mastered: bool, consecutive_failures: int = 0, bkt: MultiSkillBKT = None, active_node_id: str = None):
+    def get_action(
+        self,
+        current_p_l: float,
+        are_prereqs_mastered: bool,
+        consecutive_failures: int = 0,
+        bkt: MultiSkillBKT = None,
+        active_node_id: str = None,
+    ):
         """
         Determines the optimal pedagogical action based on the MDP state space.
 
@@ -265,10 +284,10 @@ class DAGMasteryMDPPolicy:
         if current_p_l >= effective_threshold:
             self.strategy_counter = {"SCAFFOLDING_HINT": 0, "SOCRATIC_QUESTION": 0}
             return "ADVANCE", None
-            
+
         if consecutive_failures >= 3:
             return "BOTTOM_OUT_HINT", None
-            
+
         if current_p_l >= 0.50:
             self.strategy_counter["SOCRATIC_QUESTION"] += 1
             if self.strategy_counter["SOCRATIC_QUESTION"] > 2:

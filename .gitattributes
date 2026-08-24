@@ -1,6 +1,6 @@
 docs/** filter=git-crypt diff=git-crypt
 scratch/** filter=git-crypt diff=git-crypt
-src/database/dag_*.json filter=git-crypt diff=git-crypt
+src/database/dag_[0-9]*.json filter=git-crypt diff=git-crypt
 src/prompts/registry.py filter=git-crypt diff=git-crypt
 recovered_paper.tex filter=git-crypt diff=git-crypt
 analysis_c6c3e3b1.txt filter=git-crypt diff=git-crypt
