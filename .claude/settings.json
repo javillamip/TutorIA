@@ -29,7 +29,7 @@
           {
             "type": "command",
             "if": "Bash(git push*)",
-            "command": "CMD_STR=$(jq -r '.tool_input.command // empty'); OUT=$(/Users/josevillamizar/Documents/personal/universidad/PI3/TutorIA/antigravity_ai_project/scripts/no_direct_push_guard.sh \"$CMD_STR\" 2>&1); if [ $? -ne 0 ]; then jq -n --arg reason \"$OUT\" '{hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"deny\", permissionDecisionReason: $reason}}'; fi"
+            "command": "CMD_STR=$(jq -r '.tool_input.command // empty'); OUT=$(/Users/josevillamizar/Documents/personal/universidad/PI3/TutorIA/antigravity_ai_project/scripts/no_direct_push_guard.sh \"$CMD_STR\" /Users/josevillamizar/Documents/personal/universidad/PI3/TutorIA/antigravity_ai_project 2>&1); if [ $? -ne 0 ]; then jq -n --arg reason \"$OUT\" '{hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"deny\", permissionDecisionReason: $reason}}'; fi"
           }
         ]
       }
