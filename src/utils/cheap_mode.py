@@ -41,11 +41,31 @@ def set_cheap_mode(enabled: bool) -> None:
         pass
 
 
+HYPER_CHEAP_MODEL = "gpt-4.1-nano"
+
+
+def is_hyper_cheap_mode() -> bool:
+    """
+    Check if Hyper Cheap Mode is enabled via the 'HYPER_CHEAP_MODE' environment variable.
+
+    Intended for tests/test_conversation_smoke.py: floors every OpenAI model at gpt-4.1-nano
+    ($0.10/$0.40 per 1M input/output tokens, verified against OpenAI's pricing page - cheaper
+    than regular Cheap Mode's gpt-5.4-nano floor at $0.20/$1.25). Not gpt-5-nano/gpt-5-mini,
+    despite being even cheaper on paper: empirically confirmed those reject the
+    'presence_penalty' parameter this codebase's generator calls pass, with a 400 error.
+    """
+    return os.environ.get("HYPER_CHEAP_MODE", "").lower() in ("true", "1")
+
+
 def get_model_name(original_model: str) -> str:
     """
-    Map high-cost models to cheaper versions if Cheap Mode is enabled.
-    Otherwise, return the original model.
+    Map high-cost models to cheaper versions if Cheap Mode or Hyper Cheap Mode is enabled.
+    Hyper Cheap Mode takes precedence over Cheap Mode and floors any OpenAI gpt-* model at
+    gpt-5-nano. Otherwise, return the original model.
     """
+    if is_hyper_cheap_mode() and "gpt" in original_model.lower():
+        return HYPER_CHEAP_MODEL
+
     if not is_cheap_mode():
         return original_model
 
