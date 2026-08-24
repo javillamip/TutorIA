@@ -8,6 +8,10 @@ on:
 jobs:
   smoke-test:
     runs-on: ubuntu-latest
+    # Real, blocking LLM calls with no client-side timeout in orchestrator.py - bound the
+    # failure mode instead of leaving a hung/rate-limited call to sit until GitHub's 6-hour
+    # default cap. Found by the automatic review on this PR.
+    timeout-minutes: 15
     env:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       ANTHROPIC_API_KEY: dummy-test-key
