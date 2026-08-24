@@ -14,6 +14,10 @@ walks this automatically for Jira-tracked work; use it directly for anything els
       in the same change - open a separate issue for those instead.
 
 ## 3. Test
+- [ ] **Write the test first (TDD)**: before implementing, write a test capturing the expected
+      behavior and confirm it fails for the right reason. Prefer a fast, free unit test against
+      the specific logic over `make test-smoke` - that's a general pipeline health check, not a
+      per-bug regression test.
 - [ ] **Lint**: `make lint` passes clean.
 - [ ] **Unit tests**: `make test-unit` passes. If you modified core logic (LLM orchestrators,
       Pydantic schemas, new models like `judge_llm`), update the corresponding tests in `tests/`.

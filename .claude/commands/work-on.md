@@ -17,26 +17,35 @@ type (Error/Bug, Historia/Story, Tarea/Task, Feature, Epic) - not bug-specific.
 4. **Plan**: if the change is nontrivial (touches more than a couple of files, or involves a
    design decision), use plan mode before writing code.
 
-5. **Implement**: fix or build only what the ticket describes - no unrelated scope creep, per
-   `dev_checklist.md`.
+5. **Write a failing test first (TDD)**: before implementing, write a test that captures the
+   ticket's expected behavior and confirm it actually fails for the right reason. Prefer a fast,
+   free unit test against the specific logic involved (e.g. calling `DAGMasteryMDPPolicy.get_action()`
+   directly with a mocked BKT state) over routing through `test_conversation_smoke.py` - the smoke
+   test is a general pipeline health check, not the place for one ticket's specific regression
+   test. Only use a smoke-test-style, real-LLM-call test when the bug/feature genuinely can't be
+   captured any other way (e.g. it depends on actual LLM output, not just the deterministic logic
+   around it).
 
-6. **Test**:
-   - `make lint` and `make test-unit` - always.
+6. **Implement**: fix or build only what the ticket describes, until the new test passes - no
+   unrelated scope creep, per `dev_checklist.md`.
+
+7. **Test**:
+   - `make lint` and `make test-unit` (including the new test from step 5) - always.
    - `make test-smoke` - if the change touches the conversation pipeline (evaluator, BKT, MDP,
      generator, or anything in `src/prompts/registry.py`).
    - The relevant `src/simulation/audits/` script - if the change touches prompts or LLM logic,
      per `dev_checklist.md`.
 
-7. **Version & document**: bump `Orchestrator.TUTOR_VERSION` in `src/agents/orchestrator.py` and
+8. **Version & document**: bump `Orchestrator.TUTOR_VERSION` in `src/agents/orchestrator.py` and
    log the change in `docs/versions/`, per `dev_checklist.md`.
 
-8. **Review**: run `/code-review` on the diff. Run `/security-review` too if the change touches
+9. **Review**: run `/code-review` on the diff. Run `/security-review` too if the change touches
    anything secret- or auth-adjacent.
 
-9. **Ship**: commit referencing $ARGUMENTS in the message, push the branch, open a PR with
-   `gh pr create` (reference the Jira key in the PR body too).
+10. **Ship**: commit referencing $ARGUMENTS in the message, push the branch, open a PR with
+    `gh pr create` (reference the Jira key in the PR body too).
 
-10. **Update Jira**: use `transitionJiraIssue` to move $ARGUMENTS to the appropriate status (e.g.
+11. **Update Jira**: use `transitionJiraIssue` to move $ARGUMENTS to the appropriate status (e.g.
     In Progress when starting, In Review once the PR is open).
 
-11. **Report back**: give the user the PR link and the Jira link.
+12. **Report back**: give the user the PR link and the Jira link.

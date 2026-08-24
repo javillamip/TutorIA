@@ -7,7 +7,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 TutorIA is a research project (Spanish-language AI history tutor for 8th-grade students) built around Bayesian
 Knowledge Tracing (BKT) + a Markov Decision Process (MDP) pedagogical policy + a multi-agent LangGraph pipeline.
 It includes a full research/evaluation harness (Epistemic Simulated Student, adversarial attacks, LLM-judge
-rubrics) used to produce the paper material under `docs/`. This is not a git repository.
+rubrics) used to produce the paper material under `docs/`.
+
+## Research grounding
+
+The code isn't the only context that matters here - `docs/` (git-crypt encrypted) holds the literature this
+project's design decisions are actually grounded in. Consult it, don't just infer from code, when working on:
+- **BKT/MDP design or changes**: `docs/bkt_literature_review.md`, `docs/bkt_extraction_synthesis.md`,
+  `docs/bkt_mdp_pedagogical_philosophy.md`, `docs/bkt_extractions/` (per-paper extractions).
+- **Comparing against other tutoring systems**: `docs/sota_literature_review.md`,
+  `docs/sota_extraction_synthesis.md`, `docs/sota_extractions/`.
+- **LLM-as-judge / evaluation rubric design**: `docs/llm_as_a_judge_evaluation_framework.md` (the
+  `_DEPRECATED` version in the same directory is superseded - don't use it), `docs/consolidated_llm_judge_review.md`,
+  `docs/evaluation_and_results_blueprint.md`.
+- **Known gaps/critiques already identified**: `docs/literature_gap_critique.md`, `docs/literature_rigor_review.md`
+  - check these before treating a limitation as newly discovered.
 
 ## Commands
 
