@@ -1,0 +1,71 @@
+name: Claude Code Review
+
+# Automatic on every PR. No shared/managed Claude GitHub App (that requires a Claude
+# organization, unavailable on an individual Pro account) - authenticates to GitHub with the
+# plain built-in GITHUB_TOKEN instead, and posts one top-level summary comment rather than
+# inline-diff comments (which need the App). Authenticates to Claude with an OAuth token tied
+# to the Pro subscription, not a separate pay-per-use API key.
+#
+# Deliberately does NOT unlock git-crypt. The reviewer's own first real run caught this: on a
+# public repo, --allowedTools only gates Bash, not Read/Grep/Glob - so an attacker-controlled
+# PR diff could prompt-inject the reviewer into reading decrypted docs/scratch/registry.py
+# content and echoing it into a public comment (confirmed exploitable in that run, not just
+# theoretical). A diff review never needs that content anyway - files under the git-crypt
+# boundary just appear as ciphertext/binary in the diff, which is correct.
+#
+# Known latent gap (not currently causing a problem, flagged by the reviewer's own 4th run):
+# --edit-last below is scoped to the commenting *user* (github-actions[bot]), not to this
+# workflow specifically. ci.yml posts no PR comments today, so nothing collides - but if any
+# other GITHUB_TOKEN-authenticated step ever starts commenting on PRs after this one runs, a
+# later push would overwrite that comment instead of this reviewer's own. track_progress /
+# use_sticky_comment (the action's built-in mechanism for this) were considered but are
+# documented as built for interactive @claude-mention "tag mode", not a custom `prompt` in
+# automation mode - swapping to them traded a understood gap for unverified compatibility, so
+# the hand-rolled --edit-last stayed. The robust fix, if this ever becomes live: a hidden
+# marker in the comment body plus an explicit `gh api` lookup+patch instead of --edit-last.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Skip (not fail) fork PRs: they get no repo secrets and a forced-read-only GITHUB_TOKEN,
+    # so auth and posting would both fail anyway - a guard here means a red X, this way a
+    # clean skip. Found by the reviewer's own third run.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 2, not 0: pull_request checks out the merge ref, so HEAD^1 is the merge base by
+          # construction - verified against the actual run (HEAD's parents were the base tip
+          # and the PR head exactly). gh pr diff/view need no local history at all; the git
+          # diff/log fallbacks in --allowedTools only need one commit back, not full history.
+          fetch-depth: 2
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Review this pull request's diff for correctness bugs and meaningful simplification
+            or efficiency opportunities. Post or update your findings as a single top-level
+            comment on PR #${{ github.event.pull_request.number }} in ${{ github.repository }},
+            using a heredoc so nothing in the review body gets shell-expanded:
+            `gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body-file - <<'EOF'` ... `EOF`
+            (--edit-last --create-if-none updates the existing review comment on repeat pushes
+            instead of piling up a new one each time). Lead with a one-line verdict (e.g.
+            "No issues found" or "N findings"). Only elaborate on real, specific findings -
+            file/line references, not general commentary.
+          claude_args: '--allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(git diff:*),Bash(git log:*),Bash(gh pr comment:*)"'
