@@ -50,7 +50,8 @@ walks this automatically for Jira-tracked work; use it directly for anything els
       protection and a local hook, not just this checklist - but don't rely on the enforcement
       catching it, get it right in the first place.
 - [ ] **PR description** states what changed and why, references the Jira key if there is one
-      (say explicitly if there isn't), and links back to this checklist.
+      (say explicitly if there isn't). Keep it short by default - a few lines is normal. Only
+      go longer for real complexity a reviewer actually needs explained.
 - [ ] **CI green** (`make lint` + `make test-unit`, run automatically on push/PR) - wait for the
       actual run to finish, don't just trust the push succeeded.
 - [ ] **`/code-review` run on the PR diff** before asking for merge approval.

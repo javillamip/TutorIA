@@ -43,9 +43,10 @@ type (Error/Bug, Historia/Story, Tarea/Task, Feature, Epic) - not bug-specific.
    anything secret- or auth-adjacent.
 
 10. **Ship**: commit referencing $ARGUMENTS in the message, push the *branch* (never `main`),
-    open a PR with `gh pr create` including a proper description (what changed, why, reference to
-    $ARGUMENTS, reference to `dev_checklist.md`). Watch the CI run to actual completion via
-    `gh run watch` - don't just trust the push.
+    open a PR with `gh pr create`. Keep the description short by default - what changed, why,
+    reference to $ARGUMENTS - a few lines is normal. Only go longer when there's real complexity
+    to explain (a non-obvious tradeoff, something a reviewer needs to know to trust the change).
+    Watch the CI run to actual completion via `gh run watch` - don't just trust the push.
 
 11. **Update Jira**: use `transitionJiraIssue` to move $ARGUMENTS to In Review once the PR is open.
 

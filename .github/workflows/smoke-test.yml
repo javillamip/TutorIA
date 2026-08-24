@@ -1,0 +1,36 @@
+name: Smoke Test
+
+# Manual only - never runs automatically. Makes real LLM API calls (Hyper Cheap Mode,
+# gpt-4.1-nano) so it costs a small amount of money each run.
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ANTHROPIC_API_KEY: dummy-test-key
+      GEMINI_API_KEY: dummy-test-key
+      LANGSMITH_TRACING: "false"
+      LANGSMITH_API_KEY: dummy-test-key
+      LANGSMITH_ENDPOINT: https://api.smith.langchain.com
+      LANGSMITH_PROJECT: ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install git-crypt
+        run: sudo apt-get update && sudo apt-get install -y git-crypt
+
+      - name: Unlock git-crypt
+        run: echo "${{ secrets.GIT_CRYPT_KEY }}" | base64 -d > /tmp/git-crypt.key && git-crypt unlock /tmp/git-crypt.key && rm /tmp/git-crypt.key
+
+      - name: Install dependencies
+        run: make install
+
+      - name: Smoke test
+        run: make test-smoke
