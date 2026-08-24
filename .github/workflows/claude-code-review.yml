@@ -1,0 +1,42 @@
+name: Claude Code Review
+
+# Automatic on every PR. No shared/managed Claude GitHub App (that requires a Claude
+# organization, unavailable on an individual Pro account) - authenticates to GitHub with the
+# plain built-in GITHUB_TOKEN instead, and posts one top-level summary comment rather than
+# inline-diff comments (which need the App). Authenticates to Claude with an OAuth token tied
+# to the Pro subscription, not a separate pay-per-use API key.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install git-crypt
+        run: sudo apt-get update && sudo apt-get install -y git-crypt
+
+      - name: Unlock git-crypt
+        run: echo "${{ secrets.GIT_CRYPT_KEY }}" | base64 -d > /tmp/git-crypt.key && git-crypt unlock /tmp/git-crypt.key && rm /tmp/git-crypt.key
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Review this pull request's diff for correctness bugs and meaningful simplification
+            or efficiency opportunities. Post your findings as a single top-level comment on
+            PR #${{ github.event.pull_request.number }} in ${{ github.repository }}, using
+            `gh pr comment ${{ github.event.pull_request.number }} --body "..."`. Lead with a
+            one-line verdict (e.g. "No issues found" or "N findings"). Only elaborate on real,
+            specific findings - file/line references, not general commentary.
+          claude_args: '--allowedTools "Bash(gh pr comment:*)"'
