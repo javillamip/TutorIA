@@ -26,7 +26,12 @@ concurrency:
 
 jobs:
   review:
-    if: github.event.pull_request.draft == false
+    # Skip (not fail) fork PRs: they get no repo secrets and a forced-read-only GITHUB_TOKEN,
+    # so auth and posting would both fail anyway - a guard here means a red X, this way a
+    # clean skip. Found by the reviewer's own third run.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,9 +45,12 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             Review this pull request's diff for correctness bugs and meaningful simplification
-            or efficiency opportunities. Post your findings as a single top-level comment on
-            PR #${{ github.event.pull_request.number }} in ${{ github.repository }}, using
-            `gh pr comment ${{ github.event.pull_request.number }} --body "..."`. Lead with a
-            one-line verdict (e.g. "No issues found" or "N findings"). Only elaborate on real,
-            specific findings - file/line references, not general commentary.
+            or efficiency opportunities. Post or update your findings as a single top-level
+            comment on PR #${{ github.event.pull_request.number }} in ${{ github.repository }},
+            using a heredoc so nothing in the review body gets shell-expanded:
+            `gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body-file - <<'EOF'` ... `EOF`
+            (--edit-last --create-if-none updates the existing review comment on repeat pushes
+            instead of piling up a new one each time). Lead with a one-line verdict (e.g.
+            "No issues found" or "N findings"). Only elaborate on real, specific findings -
+            file/line references, not general commentary.
           claude_args: '--allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(git diff:*),Bash(git log:*),Bash(gh pr comment:*)"'
