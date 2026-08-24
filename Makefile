@@ -61,9 +61,10 @@ test-audits:
 	$(PYTEST) src/simulation/audits/ -v || [ $$? -eq 5 ]
 
 # Cheap, fast smoke test that drives the real Orchestrator through a few scripted turns.
-# Needs a real API key (CHEAP_MODE forced on) - not run in CI, run this locally before a PR.
+# Needs a real API key (HYPER_CHEAP_MODE forces every model to gpt-5-nano, the cheapest
+# verified tier) - not run in CI, run this locally before a PR.
 test-smoke:
-	CHEAP_MODE=true $(PYTEST) tests/test_conversation_smoke.py -v
+	HYPER_CHEAP_MODE=true $(PYTEST) tests/test_conversation_smoke.py -v
 
 # Run all tests
 test-all: test-unit test-ui test-integration test-audits
