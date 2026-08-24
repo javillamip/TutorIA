@@ -3,6 +3,7 @@ streamlit-agraph
 langchain
 langchain-openai
 langchain-community
+langchain-anthropic
 langchain-core
 langsmith
 python-dotenv
