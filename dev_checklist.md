@@ -45,6 +45,15 @@ walks this automatically for Jira-tracked work; use it directly for anything els
 - [ ] **No Hardcoded Data**: no leftover hardcoded `session_id`s or mock data in production code.
 
 ## 7. Ship
-- [ ] **PR** referencing the Jira key (if any), opened via `gh pr create`.
-- [ ] **CI green** (`make lint` + `make test-unit`, run automatically on push/PR).
+- [ ] **Never push directly to `main`** - a properly named branch (`<JIRA-KEY>-<slug>`, or a
+      descriptive slug if there's no ticket) and a PR, always. This is enforced by GitHub branch
+      protection and a local hook, not just this checklist - but don't rely on the enforcement
+      catching it, get it right in the first place.
+- [ ] **PR description** states what changed and why, references the Jira key if there is one
+      (say explicitly if there isn't), and links back to this checklist.
+- [ ] **CI green** (`make lint` + `make test-unit`, run automatically on push/PR) - wait for the
+      actual run to finish, don't just trust the push succeeded.
+- [ ] **`/code-review` run on the PR diff** before asking for merge approval.
+- [ ] **Explicit user approval in chat before merging** - CI passing and a clean code review are
+      not approval. Never merge on your own judgment.
 - [ ] **Jira transitioned** to reflect status, if the work is ticket-tracked.
